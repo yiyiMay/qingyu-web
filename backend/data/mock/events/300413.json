@@ -1,0 +1,33 @@
+[
+ {
+  "date": "2026-08-24",
+  "type": "release",
+  "title": "暑期综艺上新",
+  "source": "mock"
+ },
+ {
+  "date": "2026-09-30",
+  "type": "window",
+  "title": "播出期（示例）",
+  "source": "mock",
+  "end_date": "2026-10-23"
+ },
+ {
+  "date": "2026-09-30",
+  "type": "release",
+  "title": "S+ 剧集开播",
+  "source": "mock"
+ },
+ {
+  "date": "2026-10-23",
+  "type": "milestone",
+  "title": "剧集收官",
+  "source": "mock"
+ },
+ {
+  "date": "2026-10-28",
+  "type": "report",
+  "title": "三季报",
+  "source": "mock"
+ }
+]

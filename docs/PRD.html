@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>晴雨行情 PRD 版本2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE work：产品需求文档，苹果官网式的克制与留白，结论先行
+   IDEA 苹果产品页：一块块全宽色带，每段一个大标题 + 一件"产品"
+   PICTURE 首屏是本产品个股详情页的高保真浏览器样机（K 线、行情头、指标格）
+   COLOUR 白 / #f5f5f7 交替色带，#1d1d1f 墨色，#0071e3 蓝作为唯一操作色；涨红跌绿只用于行情
+   TYPE 系统 SF Pro / 苹方 + Inter 数字，四级字号 52/28/17/13
+   LAYOUT 标题横贯顶部，样机在下全宽；下方各节两栏或全宽表格，手机端依次堆叠 */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#000000);--bg2:light-dark(#f5f5f7,#101012);--tile:light-dark(#ffffff,#1c1c1e);--tile2:light-dark(#f5f5f7,#2c2c2e);
+--ink:light-dark(#1d1d1f,#f5f5f7);--ink2:light-dark(#6e6e73,#a1a1a6);--line:light-dark(#d2d2d7,#3a3a3c);
+--blue:light-dark(#0071e3,#2997ff);--link:light-dark(#0066cc,#2997ff);
+--up:light-dark(#e0352b,#ff453a);--down:light-dark(#11804a,#30d158);
+--upbg:light-dark(#fdecea,#3a1513);--downbg:light-dark(#e6f4ec,#0f2a1a);
+--glass:light-dark(rgba(250,250,252,.74),rgba(22,22,24,.74));
+--f:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--f);overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+h1,h2,h3,h4{margin:0;line-height:1.08;letter-spacing:-.02em;text-wrap:balance}
+h1{font-size:clamp(34px,5.4vw,56px);font-weight:700}
+h2{font-size:clamp(30px,4vw,48px);font-weight:700}
+h3{font-size:clamp(21px,2.2vw,28px);font-weight:650;margin-top:56px}
+h4{font-size:17px;font-weight:650;letter-spacing:0}
+p{margin:12px 0}
+.num,td.n,.tn{font-variant-numeric:tabular-nums}
+.nw{white-space:nowrap}
+.muted{color:var(--ink2)}.small{font-size:14px}.xs{font-size:13px}
+.up{color:var(--up)}.down{color:var(--down)}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(56px,7vw,112px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.alt{background:var(--bg2)}
+.lead{font-size:clamp(19px,2vw,24px);line-height:1.45;color:var(--ink);max-width:880px;margin-top:20px;font-weight:500}
+.sub{font-size:19px;color:var(--ink2);max-width:860px}
+/* nav */
+.gnav{position:sticky;top:0;z-index:50;background:var(--glass);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+.gnav .in{max-width:1240px;margin:0 auto;display:flex;align-items:center;gap:20px;height:52px;padding:0 max(5vw,16px)}
+.brand{flex:none;font-weight:700;font-size:17px;white-space:nowrap;color:var(--ink)}
+.scroll{overflow-x:auto;scrollbar-width:none}.scroll::-webkit-scrollbar{display:none}
+.navl{display:flex;gap:22px;font-size:13px}
+.navl a{color:var(--ink);opacity:.8;white-space:nowrap;flex:none;padding:14px 0}
+.navl a.on{opacity:1;color:var(--blue)}
+/* grids & tiles */
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.tile{background:var(--tile);border-radius:24px;padding:28px}
+.alt .tile{background:var(--tile)}
+.band:not(.alt) .tile{background:var(--bg2)}
+.tile h4{margin-bottom:8px}
+.tile p{font-size:15px;color:var(--ink2);margin:6px 0 0}
+.kfig{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:28px;margin:40px 0 48px}
+.kfig b{display:block;font-size:clamp(30px,3.6vw,44px);font-weight:700;letter-spacing:-.02em;line-height:1.05}
+.kfig span{font-size:14px;color:var(--ink2)}
+ul.clean{padding-left:1.1em;margin:8px 0}ul.clean li{margin:4px 0}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--tile2);color:var(--ink2);white-space:nowrap}
+.tag.b{background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--blue)}
+.tag.r{background:var(--upbg);color:var(--up)}.tag.g{background:var(--downbg);color:var(--down)}
+.callout{border-left:3px solid var(--blue);padding:4px 0 4px 18px;margin:24px 0;font-size:16px}
+/* tables */
+.tw{overflow-x:auto;margin-top:24px;border-radius:20px;background:var(--tile)}
+.band:not(.alt) .tw{background:var(--bg2)}
+table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.5}
+th,td{text-align:left;vertical-align:top;padding:14px 14px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--ink2);font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right}
+.wide{min-width:1080px}
+.mid{min-width:760px}
+td b{font-weight:650}
+.me td{background:color-mix(in srgb,var(--blue) 7%,transparent)}
+/* figure */
+.fig{position:relative;min-height:440px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--tile);stroke-width:4px;stroke-linejoin:round}
+.seg{display:inline-flex;background:var(--tile2);border-radius:10px;padding:3px;gap:2px}
+.seg button{font:inherit;font-size:14px;border:0;background:transparent;color:var(--ink);padding:8px 14px;border-radius:8px;cursor:pointer;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--tile);box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
+.seg button:focus-visible,.btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.btn{font:inherit;font-size:14px;border:0;border-radius:99px;padding:8px 16px;background:var(--blue);color:#fff;cursor:pointer;min-height:36px}
+pre{overflow-x:auto;background:var(--tile);border-radius:18px;padding:22px;font:13.5px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:0}
+.band:not(.alt) pre{background:var(--bg2)}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+.cb{position:relative;margin-top:20px}
+.cb .btn{position:absolute;top:12px;right:12px;font-size:13px;min-height:32px;padding:6px 14px;background:var(--tile2);color:var(--ink)}
+/* ===== product mockup ===== */
+.win{background:var(--tile);border-radius:20px;box-shadow:0 30px 80px -30px rgba(0,0,0,.28),0 0 0 1px color-mix(in srgb,var(--line) 70%,transparent);overflow:hidden}
+.wbar{display:flex;align-items:center;gap:8px;height:40px;padding:0 16px;background:var(--tile2)}
+.wbar i{width:11px;height:11px;border-radius:50%;background:#ff5f57}.wbar i:nth-child(2){background:#febc2e}.wbar i:nth-child(3){background:#28c840}
+.url{margin:0 auto;font-size:12px;color:var(--ink2);background:var(--tile);padding:3px 14px;border-radius:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%}
+.app{padding:0 0 22px}
+.anav{display:flex;align-items:center;gap:18px;padding:0 24px;height:52px;border-bottom:1px solid var(--line);font-size:13px}
+.anav .lg{font-weight:700;font-size:16px}
+.anav .lk{display:flex;gap:16px;color:var(--ink2)}
+.sbox{margin-left:auto;white-space:nowrap;overflow:hidden;display:flex;align-items:center;gap:8px;background:var(--tile2);border-radius:10px;padding:6px 12px;width:min(260px,40%);color:var(--ink2);font-size:13px}
+.sbox kbd{margin-left:auto;font:11px var(--f);border:1px solid var(--line);border-radius:5px;padding:0 5px}
+.shead{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 28px;padding:22px 24px 6px}
+.shead .nm{font-size:22px;font-weight:700;letter-spacing:-.01em}
+.shead .px{font-size:clamp(34px,4.2cqi,48px);font-weight:700;letter-spacing:-.03em;line-height:1}
+.shead .chg{font-size:17px;font-weight:600}
+.ctx{display:flex;flex-wrap:wrap;gap:8px;padding:8px 24px 0}
+.sbody{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:16px;padding:14px 24px 0}
+.card{background:var(--bg2);border-radius:16px;padding:16px}
+.band.alt .card{background:var(--bg2)}
+.chartbox{position:relative;height:clamp(240px,30vw,330px)}
+.chartbox svg{position:absolute;inset:0;width:100%;height:100%}
+.chartbox svg text{stroke:var(--bg2)}
+.ctool{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.ctool .seg button{font-size:12px;padding:5px 10px;min-height:28px}
+.legend{font-size:12px;color:var(--ink2);display:flex;gap:12px}
+.legend b{font-weight:500}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 16px;font-size:13px}
+.stats div{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
+.stats span{color:var(--ink2);white-space:nowrap}.stats b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.yc{margin-top:14px;border:1.5px dashed var(--line);border-radius:14px;padding:14px;font-size:13px}
+.yc .bar{height:8px;border-radius:9px;background:var(--tile2);overflow:hidden;display:flex;margin:8px 0 6px}
+.yc .bar i{display:block;height:100%}
+.srow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:16px 24px 0}
+.news{font-size:13px}.news div{padding:6px 0;border-bottom:1px solid var(--line);display:flex;gap:10px}.news div:last-child{border:0}
+.news time{color:var(--ink2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.mockflag{font-size:11px;color:var(--ink2);text-align:right;padding:10px 24px 0}
+@media(max-width:860px){.sbody{grid-template-columns:minmax(0,1fr)}.srow{grid-template-columns:minmax(0,1fr)}.anav .lk{display:none}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.g2,.g4{grid-template-columns:minmax(0,1fr)}.tile{padding:22px}
+table{font-size:13px}th,td{padding:8px 6px}
+.stack{min-width:0!important}.stack thead{display:none}.stack tr{display:grid;padding:12px 4px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0 3px 6.6em;text-align:start}.stack td::before{content:attr(data-l);float:left;width:6em;margin-left:-6.6em;color:var(--ink2);font-size:12px}.stack td:empty{display:none}
+.anav{padding:0 14px}.shead,.ctx,.sbody,.srow{padding-left:14px;padding-right:14px}.url{max-width:75%}}
+@media(max-width:700px){.dbr{display:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<nav class="gnav" aria-label="章节">
+ <div class="in">
+  <a class="brand" href="#top">晴雨 PRD【版本2】</a>
+  <div class="navl scroll" id="navl">
+   <a href="#overview">概述</a><a href="#compete">竞品分析</a><a href="#position">定位图</a><a href="#product">产品定义</a><a href="#media">传媒特色</a><a href="#design">设计语言</a><a href="#ui">交互原型</a><a href="#tech">技术与接口</a><a href="#vibe">Vibe Coding</a><a href="#deliver">交付清单</a><a href="#risk">风险</a><a href="#sources">来源</a>
+  </div>
+ </div>
+</nav>
+
+<!-- ============ HERO ============ -->
+<header class="band alt" id="top" style="padding-bottom:clamp(40px,5vw,72px)">
+ <div class="wrap">
+  <p class="muted small" style="margin:0 0 14px">产品需求文档【版本2】 · 2026-11-28 · 基于 v1.0（2026-11-25）· 新增可交互原型与传媒板块专题 · 课程「多模态机器学习」期末项目配套 Web 工程</p>
+  <h1>晴雨 · A 股行情 Web 产品需求文档</h1>
+  <p class="lead">输入股票代码，后端返回行情，前端用一张干净的 K 线和十个关键指标讲清楚这只股票今天怎么样。第一版只做好这一条链路，用 Mock 数据兜底，5 个工作日内部署上线；页面结构为后续的「晴雨卡」（y = f(x | c) 的概率化判断）预留位置。版本2 确立项目的两个差异点：体验与美观是主轴，<b>传媒板块</b>是特色频道，把作品、档期和股价放进同一张图。</p>
+  <div class="kfig">
+   <div><b>1 条</b><span>必须跑通的主链路：输入代码 → API → 展示</span></div>
+   <div><b>4 个</b><span>核心页面：首页 / 个股详情 / 传媒频道 / 状态页</span></div>
+   <div><b>6 个</b><span>申万传媒二级行业，构成特色频道</span></div>
+   <div><b>2 个</b><span>交付链接：GitHub 仓库 + 在线地址</span></div>
+  </div>
+
+  <div class="papp" id="heroApp">
+   <div class="win">
+    <div class="wbar"><i></i><i></i><i></i><span class="url">qingyu.vercel.app/s/300251</span></div>
+    <div class="app" id="heroView"></div>
+   </div>
+  </div>
+  <p class="xs muted" style="margin-top:12px">首屏样机与下方交互原型用同一套渲染代码：可以切换周期、把鼠标移到 K 线上查看每天的开高低收和事件。行情为模拟数据，作品与事件为虚构示例。</p>
+ </div>
+</header>
+
+<!-- ============ OVERVIEW ============ -->
+<section class="band" id="overview">
+ <div class="wrap">
+  <h2>项目概述</h2>
+  <p class="sub">先把一条链路做到无可挑剔。课程要求的硬性底线只有一句：能启动、能访问、前后端通信无报错。我们把它拆成可验收的定义，再决定哪些功能值得加。</p>
+  <div class="g3" style="margin-top:36px">
+   <div class="tile"><h4>核心目标</h4><p>前端输入股票代码 → 后端接收并返回数据 → 前端展示。前后端分离，独立部署，接口有契约。</p></div>
+   <div class="tile"><h4>完成的定义（DoD）</h4><p>输入 600519、000001、300750 均能看到价格、涨跌、K 线、指标；非法代码有提示；浏览器控制台零报错；手机 390px 宽无横向滚动。</p></div>
+   <div class="tile"><h4>交付物</h4><p>GitHub 仓库链接（含 README、截图、启动说明）+ 部署后的在线链接（前端 Vercel、后端 Render）。</p></div>
+  </div>
+  <div class="g2" style="margin-top:20px">
+   <div class="tile"><h4>本期范围（In）</h4>
+    <ul class="clean small"><li>代码 / 名称 / 拼音搜索与联想，代码规则校验</li><li>个股详情：实时快照（或最近收盘）+ 日 / 周 / 月 K + 十项指标</li><li>Mock 数据源（默认）与 AKShare 数据源（可切换）</li><li>加载、空、错误、后端唤醒四种状态</li><li>深浅色、红涨绿跌（可切换为绿涨红跌）、响应式</li><li>本地自选（localStorage，最多 20 只）</li><li><b>为传媒预留</b>：股票带申万一 / 二级行业字段；K 线接口可附带事件（events）；Mock 名单含 9 只传媒股</li></ul></div>
+   <div class="tile"><h4>明确不做（Out）</h4>
+    <ul class="clean small"><li>交易、开户、任何买卖建议（不涉及证券投资咨询业务）</li><li>账号体系、社区、评论</li><li>Level-2、逐笔、盘口十档等付费级数据</li><li>画线工具与自定义指标脚本</li><li>模型预测（晴雨卡仅占位，属课程后续阶段）</li></ul></div>
+  </div>
+  <p class="callout">与课程项目的关系：本期链路正是 y = f(x | c) 中 <b>x<sup>ts</sup>（行情时序）</b>的采集与展示管道。之后的情境条（c）、证据面板（x）和晴雨卡（y）都挂在同一个详情页上，不用推倒重来。传媒频道则是 x 最丰富的一块试验田：海报（图像）、口碑（文本）、票房与播放量（时序）、出品关系（图）都现成存在。</p>
+ </div>
+</section>
+
+<!-- ============ COMPETE ============ -->
+<section class="band alt" id="compete">
+ <div class="wrap">
+  <h2>竞品分析</h2>
+  <p class="sub">国内三强重数据和生态，国际标杆重体验，"好看又够用"的位置目前空缺。选了 8 个产品，分三层：国内直接竞品（东方财富、同花顺、雪球、富途牛牛），图表与体验标杆（TradingView、Robinhood Legend），AI 与信息设计标杆（Google Finance、Koyfin）。下表只保留结论，细节见后面三个视角的拆解。</p>
+
+  <div class="tw scroll">
+  <table class="wide stack">
+   <thead><tr><th style="width:9%">产品 / 网页</th><th style="width:16%">核心页面架构</th><th style="width:16%">要点功能</th><th style="width:15%">视觉与交互特征</th><th style="width:13%">优点</th><th style="width:14%">主要痛点</th><th style="width:17%">本项目的取舍</th></tr></thead>
+   <tbody>
+    <tr><td><b>东方财富</b><br><span class="xs muted">网站 + App，综合终端</span></td><td>行情头 → 分时 / K 线 → 盘口与资金流 → 股吧 / 资讯 / 公告 / F10 多标签</td><td>股吧社区、主力资金流、Level-2、数据中心、妙想 AI 大模型、题材热度榜</td><td>高信息密度、多栏、红绿 + 蓝橙强调色，入口极多</td><td>数据全、更新快、社区流量大</td><td>字小、广告与开户导流干扰、新手难以找到重点</td><td><b>学</b>：行情头字段与 F10 口径<br><b>弃</b>：资金流、广告位、多标签堆叠</td></tr>
+    <tr><td><b>同花顺</b><br><span class="xs muted">行情软件 + 问财</span></td><td>首页功能宫格 → 行情 → 个股页（分时 / K 线 / 诊股）→ 问财对话</td><td>问财自然语言选股与诊股、Level-2、闪电交易、AIPC 工作台</td><td>工具型界面，功能平铺，深色看盘习惯</td><td>工具最深，AI 选股一句话出条件</td><td>功能堆砌导致复杂，付费墙多</td><td><b>学</b>：一句话即结果的输入范式<br><b>弃</b>：功能宫格与增值付费</td></tr>
+    <tr><td><b>雪球</b><br><span class="xs muted">投资者社区</span></td><td>信息流首页 → 个股页（行情 + 讨论 / 资讯 / 公告 / 财务 Tab）→ 组合</td><td>UGC 讨论、组合（单组合最多 30 只）、7×24 快讯、基金代销</td><td>以内容为中心，行情区较轻，蓝色品牌条</td><td>讨论质量相对高，组合玩法成熟</td><td>需自行甄别信息，大 V 幸存者偏差；网页行情区被评"简陋"</td><td><b>学</b>：个股页「行情在上、内容在下」<br><b>弃</b>：社区（本期不做 UGC）</td></tr>
+    <tr><td><b>富途牛牛</b><br><span class="xs muted">互联网券商</span></td><td>自选 → 个股页（报价 / 资讯 / 评论平行）→ 社区「牛牛圈」→ 交易</td><td>AI 走势预测、45+ 画线、筹码分布、2700 万+ 用户社区、管理层直发</td><td>年轻化，卡片化，报价页信息分区清楚</td><td>行情与社区、交易闭环顺</td><td>Tab 分得过细时体验变差；以港美股为主</td><td><b>学</b>：卡片分区与平行导航<br><b>弃</b>：交易与开户</td></tr>
+    <tr><td><b>TradingView</b><br><span class="xs muted">全球图表平台</span></td><td>Supercharts 全屏图表 → 左侧画线栏 → 右侧自选 / 详情 → 底部 Pine 编辑器</td><td>单屏最多 16 图、10 万+ 公开指标、110+ 画线工具、Pine Script、云端警报</td><td>图表即界面，暗色专业，交互精细</td><td>Web 图表体验业界最好，社区脚本生态</td><td>学习曲线陡，免费版有广告和数量限制</td><td><b>学</b>：K 线交互与十字光标；直接用其开源 Lightweight Charts<br><b>弃</b>：多图布局、脚本</td></tr>
+    <tr><td><b>Robinhood Legend</b><br><span class="xs muted">浏览器内桌面级平台</span></td><td>可拖拽 Widget 布局 → 图表 / 自选 / 下单 / 新闻组件</td><td>单窗口最多 8 图、图上直接交易、AI 助手 Cortex</td><td>极简、留白、单一品牌色，复杂功能也显得亲切</td><td>证明了"专业工具可以很干净"</td><td>面向美股活跃交易者，对 A 股无参考数据</td><td><b>学</b>：克制配色、大数字、组件化<br><b>弃</b>：自定义布局（MVP 过重）</td></tr>
+    <tr><td><b>Google Finance</b><br><span class="xs muted">2025 年 AI 改版</span></td><td>搜索框为中心 → 行情卡 → AI 回答（带引用）→ 新闻流</td><td>AI 问答与 Deep Search、技术指标、图表"关键时刻"解释、预测市场数据</td><td>Material 简洁、对话式，图表讲故事</td><td>新手友好，回答可溯源</td><td>专业深度有限，A 股覆盖弱，国内不可用</td><td><b>学</b>：K 线上的事件锚点"为什么涨"，AI 回答附来源<br><b>弃</b>：对话为主的首页</td></tr>
+    <tr><td><b>Koyfin</b><br><span class="xs muted">平价 Bloomberg 替代</span></td><td>自定义仪表盘 → 个股概览 / 财务 / 估值 → 宏观看板</td><td>可定制 Dashboard、10 年财务、筛选器、宏观数据</td><td>浅色专业风，表格精致，信息分组好</td><td>数据深、版式清爽</td><td>功能多到用户会迷路；起价约 39 美元 / 月</td><td><b>学</b>：表格排版与数字对齐<br><b>弃</b>：仪表盘编辑器</td></tr>
+    <tr class="me"><td><b>晴雨（本项目）</b></td><td>首页搜索 → 个股详情（行情头 / K 线 / 指标 / 晴雨卡 / 资讯）</td><td>代码搜索、K 线三周期、十项指标、四种状态、本地自选</td><td>苹果式留白、大数字、单一蓝色操作色、玻璃导航</td><td>上手零成本、加载快、可解释的扩展位</td><td>数据深度有限（本期定位如此）</td><td>以体验取胜，数据按需加深</td></tr>
+   </tbody>
+  </table>
+  </div>
+  <p class="xs muted" style="margin-top:12px">整理依据：各产品 2026 年公开页面、应用商店说明、官方定价页与第三方评测（见文末来源）。"痛点"综合用户评论与评测，带有主观判断。</p>
+
+  <!-- POSITION MAP -->
+  <h3 id="position">竞品定位图</h3>
+  <p class="sub" style="font-size:17px">专业度高的产品集中在右上，体验好的产品不覆盖 A 股。两张图切换查看。坐标为团队按 1–10 分的主观评估，用于讨论取舍，不是量化测量。</p>
+  <div class="tile" style="margin-top:20px;padding:22px">
+   <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center">
+    <div class="seg" role="group" aria-label="定位图维度"><button id="mapA" aria-pressed="true">数据专业度 × 交互体验</button><button id="mapB" aria-pressed="false">新手友好 × 工具 / 社区属性</button></div>
+    <span class="xs muted" id="mapNote">箭头：晴雨从 MVP 到 v1.0 的演进方向</span>
+   </div>
+   <div class="fig" style="margin-top:12px"><svg id="posMap" aria-label="竞品定位散点图"></svg></div>
+  </div>
+  <div class="g3" style="margin-top:20px">
+   <div class="tile"><h4>高专业度区域</h4><p>TradingView、同花顺、东方财富、Koyfin 都在"高专业度"一侧，靠数据与工具深度竞争，个人项目没有任何胜算。</p></div>
+   <div class="tile"><h4>高体验区域</h4><p>Robinhood、Google Finance 体验高分，但不覆盖或不适配 A 股：没有红涨绿跌、涨跌停、T+1、复权这些本地规则。</p></div>
+   <div class="tile"><h4>晴雨的位置</h4><p>右下起步（体验 9、专业度 3.5），沿着课程路线向上：每一步增加的都是"可解释的数据"，而不是更多入口。</p></div>
+  </div>
+
+  <!-- THREE LENSES -->
+  <h3>三个视角的分析</h3>
+  <div class="g3" style="margin-top:24px">
+   <div class="tile"><h4>金融专家视角</h4>
+    <ul class="clean small muted">
+     <li><b>本地规则必须对</b>：红涨绿跌；主板 ±10%、创业板 / 科创板 ±20%、北交所 ±30%；T+1。板块与涨跌幅限制应在行情头直接标出。</li>
+     <li><b>复权要说明</b>：K 线默认前复权（qfq），并在图例写明，否则除权缺口会被误读成暴跌。</li>
+     <li><b>单位要统一</b>：成交量用"手"（100 股），成交额、市值用"万 / 亿 / 万亿"自动换算。</li>
+     <li><b>时效要诚实</b>：标注"实时 / 延迟 15 分钟 / 最近收盘 / Mock"，休市时显示最近交易日收盘。</li>
+     <li><b>合规</b>：不给买卖建议，不出现"推荐、必涨、目标价"等措辞，页脚保留风险提示。</li>
+    </ul></div>
+   <div class="tile"><h4>产品经理视角</h4>
+    <ul class="clean small muted">
+     <li>国内三强的收入来自开户导流、增值软件和基金代销，所以界面上必然有广告位和付费墙，这是商业模式决定的。</li>
+     <li>2025 年起各家都在押注大模型（同花顺问财、东方财富妙想），"AI + 行情"会成为标配，晴雨卡的方向与行业一致。</li>
+     <li>本项目没有商业压力，最大的差异化恰恰是"什么都不卖"：零广告、零导流、一屏讲清楚。</li>
+     <li>MVP 只验证一个假设：干净的单股详情页是否让新手更快读懂一只股票（可用任务完成时间来测）。</li>
+    </ul></div>
+   <div class="tile"><h4>交互设计视角</h4>
+    <ul class="clean small muted">
+     <li>主流 A 股软件把所有信息平铺在同一层级，用户自己找重点；字号小、对比低，评论里"看盘要视力好"的抱怨很典型。</li>
+     <li>TradingView 证明专业图表可以很好用，但入口太多；Robinhood 证明专业工具可以很干净。</li>
+     <li>晴雨采用渐进披露：第一层是价格与涨跌（一眼），第二层是 K 线与十项指标（一屏），第三层才是资讯和后续的证据面板（滚动）。</li>
+     <li>每个状态都要设计：加载骨架、无结果、网络错误、服务唤醒中，比多一个功能更能体现完成度。</li>
+    </ul></div>
+  </div>
+
+  <!-- PAIN → OPPORTUNITY -->
+  <h3>用户痛点与机会点</h3>
+  <div class="tw scroll">
+  <table class="mid stack">
+   <thead><tr><th>典型痛点</th><th>出现在</th><th>晴雨的对应设计</th><th>优先级</th></tr></thead>
+   <tbody>
+    <tr><td>信息平铺、找不到重点</td><td>东方财富、同花顺</td><td>三层渐进披露；价格用 48px 大字，其余 13–17px</td><td><span class="tag r">P0</span></td></tr>
+    <tr><td>广告、开屏、开户弹窗</td><td>国内综合终端</td><td>零广告、零弹窗，唯一弹层是搜索联想</td><td><span class="tag r">P0</span></td></tr>
+    <tr><td>代码记不住、输错没反馈</td><td>普遍</td><td>代码 / 名称 / 拼音首字母联想；6 位校验；自动识别 SH / SZ / BJ</td><td><span class="tag r">P0</span></td></tr>
+    <tr><td>不知道数据是不是最新</td><td>普遍</td><td>行情头右侧常驻时效标签；Mock 数据显著标注</td><td><span class="tag r">P0</span></td></tr>
+    <tr><td>复权、单位、规则看不懂</td><td>新手</td><td>指标名悬停给一句话解释；规则标签（±10%、T+1）</td><td><span class="tag">P1</span></td></tr>
+    <tr><td>K 线大跌不知道为什么</td><td>普遍</td><td>图上事件锚点（公告日打点，悬停看标题），参考 Google Finance 的"关键时刻"</td><td><span class="tag">P1</span></td></tr>
+    <tr><td>AI 结论无法验证</td><td>AI 选股类产品</td><td>晴雨卡只给概率与把握程度，并链接证据（课程 v1.0）</td><td><span class="tag">P2</span></td></tr>
+   </tbody>
+  </table>
+  </div>
+ </div>
+</section>
+
+<!-- ============ PRODUCT ============ -->
+<section class="band" id="product">
+ <div class="wrap">
+  <h2>产品定义</h2>
+  <p class="lead" style="font-weight:400">定位：面向 A 股新手与轻度投资者，晴雨是一个零广告、一屏读懂个股行情的 Web 应用。与东方财富、同花顺不同，它不追求数据全，而是让每个数字都有解释、每个状态都有交代。</p>
+
+  <h3>目标用户</h3>
+  <div class="g4" style="margin-top:24px">
+   <div class="tile"><h4>小林 · 研究生 · 新手</h4><p>刚开户，持有 2 只股票。打开东方财富觉得"满屏都是数"。想要：输入代码，马上知道涨了还是跌了、贵不贵、最近走势。</p><p><span class="tag b">主要用户</span></p></div>
+   <div class="tile"><h4>老周 · 上班族 · 波段</h4><p>每天午休看 5 只自选股的日 K 和成交量。想要：打开就是自选，切周期快，不被弹窗打断。</p><p><span class="tag">次要用户</span></p></div>
+   <div class="tile"><h4>评审老师 · 课程答辩</h4><p>只有 3 分钟看演示。想要：链接一打开就能用，链路清楚，能看出设计与工程的完成度。</p><p><span class="tag">关键干系人</span></p></div>
+   <div class="tile"><h4>阿杰 · 追剧党 · 传媒迷</h4><p>熟悉片单、档期和平台，常问"这部剧爆了，出品方股价会怎样"。想要：从作品找到公司，从公司看到作品。</p><p><span class="tag b">传媒频道用户</span></p></div>
+  </div>
+
+  <h3>核心用户旅程</h3>
+  <div class="tw scroll">
+  <table class="mid stack">
+   <thead><tr><th>阶段</th><th>用户行为</th><th>系统响应</th><th>体验目标</th></tr></thead>
+   <tbody>
+    <tr><td><b>进入</b></td><td>打开首页</td><td>大标题 + 居中搜索框自动聚焦；下方四大指数和热门股</td><td>1 秒内知道"这里能干什么"</td></tr>
+    <tr><td><b>输入</b></td><td>键入 "6005" 或 "maotai" 或 "茅台"</td><td>150ms 防抖后联想 ≤ 8 条，键盘上下选择，回车进入</td><td>不需要记全代码</td></tr>
+    <tr><td><b>等待</b></td><td>—</td><td>骨架屏占位；若后端冷启动超过 3 秒，显示"服务唤醒中"与进度</td><td>等待有反馈，不出现白屏</td></tr>
+    <tr><td><b>阅读</b></td><td>看价格、涨跌、K 线</td><td>行情头 + 日 K（120 根）+ 十项指标；十字光标显示当日 OHLC</td><td>一屏读完，无需滚动</td></tr>
+    <tr><td><b>探索</b></td><td>切周、月 K；悬停指标名</td><td>周期切换只重绘图表；指标给一句话解释</td><td>切换无整页刷新</td></tr>
+    <tr><td><b>留存</b></td><td>点"加入自选"</td><td>星标动效，首页自选卡出现该股</td><td>下次打开直接看到</td></tr>
+   </tbody>
+  </table>
+  </div>
+
+  <h3>功能清单与优先级</h3>
+  <div class="tw scroll">
+  <table class="wide stack">
+   <thead><tr><th>模块</th><th>功能</th><th>说明与规则</th><th>优先级</th><th>迭代</th></tr></thead>
+   <tbody>
+    <tr><td><b>搜索</b></td><td>代码输入与校验</td><td>仅 6 位数字视为代码；自动识别交易所：60/68 开头→SH，00/30 开头→SZ，4/8/920 开头→BJ；非法输入即时提示</td><td><span class="tag r">P0</span></td><td>M2</td></tr>
+    <tr><td></td><td>联想补全</td><td>代码前缀、名称、拼音首字母三路匹配；最多 8 条；高亮命中字符；"/" 快捷键聚焦</td><td><span class="tag r">P0</span></td><td>M2</td></tr>
+    <tr><td><b>详情</b></td><td>行情头</td><td>名称、代码、板块、现价（48px）、涨跌额、涨跌幅、时效标签；颜色随涨跌</td><td><span class="tag r">P0</span></td><td>M3</td></tr>
+    <tr><td></td><td>K 线图</td><td>日 / 周 / 月 K，默认 120 根、前复权；成交量副图；MA5 / MA20；十字光标；滚轮缩放</td><td><span class="tag r">P0</span></td><td>M3</td></tr>
+    <tr><td></td><td>十项指标</td><td>今开、昨收、最高、最低、成交量、成交额、换手率、振幅、市盈率 TTM、总市值；单位自动换算</td><td><span class="tag r">P0</span></td><td>M3</td></tr>
+    <tr><td><b>状态</b></td><td>四种状态页</td><td>加载骨架 / 无结果 / 网络或上游错误（可重试）/ 服务唤醒中</td><td><span class="tag r">P0</span></td><td>M4</td></tr>
+    <tr><td><b>首页</b></td><td>指数条与热门</td><td>上证指数、深证成指、创业板指、沪深 300 + 迷你走势；热门 6 只（Mock 固定列表）</td><td><span class="tag">P1</span></td><td>M4</td></tr>
+    <tr><td><b>自选</b></td><td>本地自选</td><td>localStorage，最多 20 只；首页自选卡；读写失败时静默降级</td><td><span class="tag">P1</span></td><td>M7</td></tr>
+    <tr><td><b>设置</b></td><td>涨跌配色</td><td>默认红涨绿跌，可切换为绿涨红跌；跟随系统深浅色</td><td><span class="tag">P1</span></td><td>M7</td></tr>
+    <tr><td><b>数据</b></td><td>真实数据源</td><td>AKShare 获取日 K 与快照；失败自动回退 Mock 并在界面标注</td><td><span class="tag">P1</span></td><td>M5</td></tr>
+    <tr><td><b>传媒</b></td><td>传媒频道 Lite</td><td>首页入口 + 频道页：二级行业筛选、成分涨跌热力格、档期日历条（Mock）。本期加分项</td><td><span class="tag">P1</span></td><td>M8</td></tr>
+    <tr><td></td><td>K 线事件锚点</td><td>备案 / 定档 / 上映 / 票房里程碑 / 上线流媒体 / 财报在 K 线上编号打点，悬停显示；档期以色带标出</td><td><span class="tag">P1</span></td><td>M8</td></tr>
+    <tr><td></td><td>内容管线卡</td><td>传媒个股详情页显示在映 / 待映 / 储备作品及公司角色（主投、联合出品、发行）</td><td><span class="tag">P2</span></td><td>v0.2</td></tr>
+    <tr><td><b>课程</b></td><td>晴雨卡 / 情境条</td><td>y 的概率化呈现与 c 的情境展示，接入课程模型后启用</td><td><span class="tag">P2</span></td><td>v1.0</td></tr>
+   </tbody>
+  </table>
+  </div>
+
+  <h3>信息架构</h3>
+  <div class="g4 ia5" style="margin-top:24px;align-items:stretch">
+   <div class="tile"><h4>/ 首页</h4><ul class="clean small muted"><li>大标题与搜索</li><li>四大指数条</li><li>自选（本地）</li><li>热门股票</li><li>涨跌分布</li></ul></div>
+   <div class="tile"><h4>/s/:code 个股</h4><ul class="clean small muted"><li>行情头 + 规则标签</li><li>K 线（周期切换）</li><li>十项指标</li><li>晴雨卡（占位）</li><li>资讯与公告</li></ul></div>
+   <div class="tile"><h4>/sector/media 传媒频道</h4><ul class="clean small muted"><li>放映厅深色主题</li><li>二级行业筛选</li><li>成分涨跌热力格</li><li>档期日历条</li><li>指标速查</li></ul></div>
+   <div class="tile"><h4>状态页</h4><ul class="clean small muted"><li>骨架屏</li><li>未找到代码</li><li>请求失败 · 重试</li><li>服务唤醒中</li><li>404 路由</li></ul></div>
+   <div class="tile"><h4>/about 关于</h4><ul class="clean small muted"><li>数据来源与时效</li><li>Lightweight Charts 署名</li><li>风险提示</li><li>课程与团队</li></ul></div>
+  </div>
+
+  <h3>关键交互规则</h3>
+  <div class="g2" style="margin-top:24px">
+   <div class="tile"><h4>输入与导航</h4><ul class="clean small muted"><li>URL 即状态：<code>/s/600519?p=week</code> 可分享、可刷新</li><li>"/" 或 ⌘K 聚焦搜索；Esc 关闭联想；↑↓ 选择</li><li>输入 6 位且命中唯一时回车直达，不必点联想</li><li>周期切换只重新请求 K 线，行情头不闪烁</li></ul></div>
+   <div class="tile"><h4>数字与颜色</h4><ul class="clean small muted"><li>价格保留 2 位，指数 2 位，百分比带正负号</li><li>涨跌色只给价格、涨跌、K 线实体用，标题和按钮永远不用红绿</li><li>平盘用墨色，停牌显示"停牌"标签并置灰</li><li>所有数字列使用等宽数字（tabular-nums）右对齐</li></ul></div>
+  </div>
+ </div>
+</section>
+
+
+<!-- ============ MEDIA (v2) ============ -->
+<style>
+.theater{--bg:#000;--bg2:#0b0b0c;--tile:#161618;--tile2:#26262a;--ink:#f5f5f7;--ink2:#a1a1a6;--line:#2e2e32;--blue:#2997ff;--link:#2997ff;--up:#ff453a;--down:#30d158;--upbg:#3a1513;--downbg:#0f2a1a;color-scheme:dark;background:#000;color:var(--ink)}
+.theater .tile,.theater .tw,.theater pre{background:var(--tile)}
+.theater .sub,.theater .lead{color:var(--ink2)}
+.tl{display:grid;gap:0;margin-top:18px}
+.tl div{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:16px;padding:12px 0;border-top:1px solid var(--line);font-size:15px}
+.tl time{color:var(--ink2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tl b{font-weight:650}
+.phase{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:24px}
+.phase .tile{padding:20px;border-top:3px solid var(--tile2)}
+.phase .tile.now{border-top-color:var(--blue)}
+.phase h4{font-size:15px}
+.phase ul{padding-left:1.05em;margin:8px 0 0;font-size:14px;color:var(--ink2)}
+.phase li{margin:5px 0}
+@media(max-width:1100px){.phase{grid-template-columns:repeat(3,minmax(0,1fr))}.ia5{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.phase{grid-template-columns:minmax(0,1fr)}}
+.ia5{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:860px){.ia5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.ia5{grid-template-columns:minmax(0,1fr)}.tl div{grid-template-columns:minmax(0,1fr);gap:2px}}
+</style>
+<section class="band theater" id="media">
+ <div class="wrap">
+  <h2>传媒板块专题</h2>
+  <p class="lead" style="font-weight:400">同样是"面向 A 股的市场分析系统"，晴雨把力气花在两处：用户体验与界面美观，以及一个设计者自己懂的行业。传媒股受作品驱动，信息却散落在票房、播放、备案和公告四处，正适合用设计把它们串起来。</p>
+
+  <div class="g3" style="margin-top:36px">
+   <div class="tile"><h4>领域知识</h4><p>设计者熟悉长视频平台、影视剧和娱乐公司。"定档""分账""S+""集均 V30"这些行话，通用行情软件不解释，晴雨可以用一句话讲清楚。</p></div>
+   <div class="tile"><h4>多模态数据</h4><p>海报与预告片是图像和视频，口碑和公告是文本，票房与播放量是时序，出品方、平台、艺人是关系图。课程里 x 的五种模态在这里都有现成的数据。</p></div>
+   <div class="tile"><h4>事件驱动</h4><p>一部爆款能让出品方股价在几天内翻倍，也能在一天里涨停后转跌。最需要"可解释"的界面，也最能体现设计价值。</p></div>
+  </div>
+
+  <h3>案例：《哪吒2》与光线传媒（2025 年）</h3>
+  <div class="g2" style="margin-top:8px;align-items:start">
+   <div class="tl">
+    <div><time>2025-01-29</time><span>《哪吒之魔童闹海》在中国大陆上映，光线传媒为主要投资方和发行方。</span></div>
+    <div><time>春节后 7 个交易日</time><span>光线传媒累计涨幅超过 200%，2 月 13 日市值接近 850 亿元；同日影片票房（含点映及预售）突破百亿。</span></div>
+    <div><time>2025-02-17</time><span>开盘触及 20% 涨停，盘中快速下挫，收盘跌 14.6%。</span></div>
+    <div><time>2025 上半年</time><span>公司归母净利润 22.29 亿元，同比增长 371.55%，与影片约 154 亿元的票房相差一个数量级。</span></div>
+    <div><time>2025 全年预告</time><span>预计归母净利润 15–19 亿元，其中计提资产减值约 6.5 亿元。</span></div>
+   </div>
+   <div class="tile">
+    <h4>对界面设计的启示</h4>
+    <ul class="clean small muted">
+     <li><b>把"为什么"放回图上</b>：上映、破百亿、异常波动公告应作为事件锚点出现在 K 线上，而不是藏在资讯列表里。</li>
+     <li><b>规则要可见</b>：光线传媒在创业板，单日涨跌幅限制 ±20%。行情头的规则标签能解释为什么一天能涨跌这么多。</li>
+     <li><b>票房不等于收入</b>：分账、发行费用和税费之后才是公司收入，还要扣成本和减值。内容管线卡上必须有这条提示。</li>
+     <li><b>预期先于事实</b>：股价在票房高峰期就开始剧烈震荡。晴雨卡（v1.0）可以研究"上映前后 [−10, +10] 交易日"的历史超额收益分布，但只描述规律，不给买卖建议。</li>
+    </ul>
+   </div>
+  </div>
+
+  <h3>板块地图</h3>
+  <p class="sub" style="font-size:17px">申万传媒共六个二级行业。不同子行业几乎是不同的生意：2026 年 7 月 29 日，影视院线市盈率 105.27 倍，出版只有 15.66 倍。所以频道必须能按二级行业筛选，不能把"传媒"当成一个整体。</p>
+  <div class="tw scroll">
+  <table class="wide stack">
+   <thead><tr><th>二级行业</th><th>主要生意</th><th>A 股代表公司（举例，非推荐）</th><th>先看的内容指标</th><th>公开数据来源</th></tr></thead>
+   <tbody>
+    <tr><td><b>影视院线</b></td><td>电影与剧集出品、发行，影院放映</td><td>光线传媒、万达电影、中国电影、博纳影业、华策影视</td><td>票房、排片占比、上座率、定档 / 撤档、备案</td><td>国家电影专资办「中国电影票房」App；猫眼专业版、灯塔专业版；广电总局备案公示</td></tr>
+    <tr><td><b>数字媒体</b></td><td>长视频平台、视频媒体</td><td>芒果超媒（芒果 TV）</td><td>正片有效播放、集均 V30、综艺上新、会员收入</td><td>云合数据季度报告；公司定期报告</td></tr>
+    <tr><td><b>游戏Ⅱ</b></td><td>游戏研发与发行</td><td>三七互娱、完美世界</td><td>版号、畅销榜排名、新品测试</td><td>国家新闻出版署版号公示</td></tr>
+    <tr><td><b>广告营销</b></td><td>梯媒、整合营销</td><td>分众传媒</td><td>广告刊例花费、客户结构</td><td>公司公告、第三方监测报告</td></tr>
+    <tr><td><b>出版</b></td><td>图书、教材教辅、数字出版</td><td>中文传媒</td><td>图书零售码洋、教材政策</td><td>公司公告、行业报告</td></tr>
+    <tr><td><b>电视广播Ⅱ</b></td><td>有线网络、广电运营</td><td>各地广电网络公司</td><td>有线用户数、政策</td><td>广电总局公告</td></tr>
+   </tbody>
+  </table>
+  </div>
+  <p class="xs muted" style="margin-top:12px">长视频平台里，爱奇艺（纳斯达克）、哔哩哔哩（港股 / 美股）、腾讯视频（腾讯控股）不在 A 股。晴雨把它们作为作品卡上的"播出平台"出现，但不提供行情查询。</p>
+
+  <h3>2026 年市场热点</h3>
+  <div class="g3" style="margin-top:24px">
+   <div class="tile"><h4>AI 短剧与互动影游</h4><p>传媒板块自 2026 年 11 月初到 11 日上涨 16.59%，领涨全市场，主线是 AI 短剧、互动影游和游戏。频道需要"题材标签"，而不只是行业分类。</p></div>
+   <div class="tile"><h4>长视频在转型</h4><p>芒果超媒 2026 年前三季度营收 93.51 亿元、同比增长 3.18%，归母净利润 2.13 亿元、同比下降 79.01%；AI 长剧《后西游记》登陆卫视黄金档。收入、利润和题材三条线方向不一，正需要分层解释。</p></div>
+   <div class="tile"><h4>院线靠档期</h4><p>2026 年三季度全国含服务费票房 122 亿元、同比下降 3.9%，而 6–8 月暑期档 125 亿元、同比增长 4.4%。档期日历是传媒频道的"情境 c"。</p></div>
+  </div>
+
+  <h3>信息断层</h3>
+  <p class="sub" style="font-size:17px">内容数据（票房、播放、备案）和行情数据目前分散在不同平台，互不相连。</p>
+  <div class="tw scroll">
+  <table class="mid stack">
+   <thead><tr><th>信息</th><th>现在在哪</th><th>用户的麻烦</th><th>晴雨怎么接上</th></tr></thead>
+   <tbody>
+    <tr><td><b>票房与排片</b></td><td>猫眼专业版（秒级实时票房、排片、预测）、灯塔、专资办 App</td><td>只有电影，不知道背后是哪只股票、占多少份额</td><td>作品卡列出出品 / 发行公司及角色，一键跳到个股</td></tr>
+    <tr><td><b>剧集热度</b></td><td>云合数据（正片有效播放、集均 V30）</td><td>以季度报告为主，和股价时间轴对不上</td><td>开播、收官、日冠作为事件锚点打在 K 线上</td></tr>
+    <tr><td><b>备案与许可</b></td><td>广电总局月度备案公示（2026 年 10 月共 270 部）</td><td>名单很长，按公司找储备片单很难</td><td>按公司聚合为"内容管线"：储备 / 待映 / 在映</td></tr>
+    <tr><td><b>股价与公告</b></td><td>东方财富、同花顺的个股页与概念板块</td><td>概念板块只列股票，不列作品；公告与作品分开</td><td>作品、公告、股价同一时间轴</td></tr>
+   </tbody>
+  </table>
+  </div>
+
+  <h3>特色功能分期</h3>
+  <div class="phase">
+   <div class="tile now"><h4>v0.1 · 本期预留</h4><ul><li>股票带申万一 / 二级行业与题材标签</li><li>K 线接口可附带 events</li><li>Mock 名单含 9 只传媒股</li></ul></div>
+   <div class="tile now"><h4>M8 · 本期加分项</h4><ul><li>传媒频道 Lite：筛选、热力格、档期条</li><li>K 线事件锚点与档期色带</li><li>放映厅深色主题</li></ul></div>
+   <div class="tile"><h4>v0.2</h4><ul><li>内容管线卡</li><li>作品卡：2:3 海报、档期、票房或播放、口碑、关联公司</li><li>传媒术语一句话解释</li></ul></div>
+   <div class="tile"><h4>v0.3</h4><ul><li>票房 / 播放 × 股价双轴叠加图，附分账说明</li><li>情境条：当前档期、政策窗口</li></ul></div>
+   <div class="tile"><h4>v1.0 · 课程终版</h4><ul><li>传媒晴雨卡：事件窗口超额收益分布</li><li>出品关系图（公司—作品—平台—艺人）</li><li>海报与预告片的视觉特征</li></ul></div>
+  </div>
+
+  <h3>传媒版 y = f(x | c)</h3>
+  <div class="tw scroll">
+  <table class="mid stack">
+   <thead><tr><th>符号</th><th>传媒里的具体数据</th><th>处理方法（衔接 C01）</th><th>界面上的样子</th></tr></thead>
+   <tbody>
+    <tr><td><b>x<sup>ts</sup></b></td><td>日票房、排片占比、剧集有效播放</td><td>与股价按交易日对齐；盘后公布的数据只能用于次日</td><td>双轴叠加图（v0.3）</td></tr>
+    <tr><td><b>x<sup>txt</sup></b></td><td>定档 / 撤档 / 票房公告、备案公示、短评口碑</td><td>中文金融 BERT 情感 + 事件抽取</td><td>K 线事件锚点</td></tr>
+    <tr><td><b>x<sup>img</sup></b></td><td>海报、预告片关键帧</td><td>CNN / 视觉模型提取题材与风格特征</td><td>作品卡海报（v0.2）</td></tr>
+    <tr><td><b>x<sup>aud</sup></b></td><td>预告片配乐与对白、业绩说明会语音</td><td>MFCC + wav2vec 2.0</td><td>拓展模态，先做演示</td></tr>
+    <tr><td><b>x<sup>graph</sup></b></td><td>公司—作品—平台—艺人，联合出品关系</td><td>图注意力网络（GAT）</td><td>出品关系图（v1.0）</td></tr>
+    <tr><td><b>c</b></td><td>档期（春节 / 暑期 / 国庆）、备案与发行许可、版号、创业板 ±20%</td><td>日历特征 + 类别嵌入，经 FiLM 调制</td><td>档期日历条、规则标签</td></tr>
+    <tr><td><b>y</b></td><td>事件前后超额收益的分布、波动等级</td><td>多任务输出 + 不确定性</td><td>传媒晴雨卡（不预测票房、不荐股）</td></tr>
+   </tbody>
+  </table>
+  </div>
+
+  <div class="g2" style="margin-top:20px">
+   <div class="tile"><h4>本期就要做的铺垫</h4>
+    <ul class="clean small muted">
+     <li><code>stocks.json</code> 加 <code>sw_l1</code>、<code>sw_l2</code>、<code>tags</code>（如"长视频平台""AI 短剧"）</li>
+     <li><code>/api/kline</code> 响应加可选 <code>events: [{date, type, title}]</code>，本期 Mock 写死几条</li>
+     <li>预留 <code>/api/sector/{id}</code>，M8 实现</li>
+     <li>前端组件 <code>EventMarkers</code>、<code>SectorHeatmap</code>、<code>ReleaseCalendar</code>；主题变量 <code>data-channel="media"</code></li>
+     <li>详情页留 <code>IndustryModule</code> 插槽，传媒股渲染内容管线</li>
+     <li><code>docs/media-glossary.md</code>：定档、分账、S+、集均 V30、版号等术语各一句话，这是设计者的领域知识资产</li>
+    </ul></div>
+   <div class="tile"><h4>传媒数据的边界</h4>
+    <ul class="clean small muted">
+     <li>猫眼、灯塔、云合是商业数据，展示前要确认授权；课程阶段用官方公开数字手工整理 Mock，并注明来源与日期。</li>
+     <li>海报和剧照有版权：只用官方物料并标注来源，或用纯色占位。</li>
+     <li>不做票房预测荐股：只呈现历史规律和不确定性，文案避免"利好""必涨"。</li>
+     <li>作品与公司的关系以公告和备案为准，联合出品不等于主要收益方。</li>
+    </ul></div>
+  </div>
+ </div>
+</section>
+<!-- ============ DESIGN LANGUAGE ============ -->
+<section class="band alt" id="design">
+ <div class="wrap">
+  <h2>设计语言</h2>
+  <p class="sub">参考 apple.com 的产品页：全宽色带交替、超大标题、宽松留白、一个蓝色只用于可点击元素。前沿部分只取对行情真正有用的。</p>
+
+  <div class="g4" style="margin-top:36px">
+   <div class="tile"><h4>内容即界面</h4><p>没有装饰性卡片边框和渐变背景；层级靠字号、字重和留白。</p></div>
+   <div class="tile"><h4>一种操作色</h4><p>蓝色 #0071e3 只给链接和按钮；红绿只给行情。用户永远知道颜色在说什么。</p></div>
+   <div class="tile"><h4>大数字</h4><p>现价是页面上最大的字。次要信息 13–15px 灰色，像苹果技术规格页。</p></div>
+   <div class="tile"><h4>有意义的动效</h4><p>只在周期切换、加入自选时动；尊重"减少动态效果"系统设置。</p></div>
+  </div>
+
+  <h3>设计令牌</h3>
+  <div class="g2" style="margin-top:24px">
+   <div class="tile">
+    <h4>色板（浅 / 深）</h4>
+    <div id="swatches" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:14px"></div>
+   </div>
+   <div class="tile">
+    <h4>字体与尺寸</h4>
+    <p>中文：苹方 / 系统字体；英文与数字：SF Pro（Apple 设备）或 Inter（其他设备）。</p>
+    <div style="margin-top:14px;display:grid;gap:10px">
+     <div style="display:flex;align-items:baseline;gap:16px;border-bottom:1px solid var(--line);padding-bottom:8px"><span style="font-size:48px;font-weight:700;letter-spacing:-.03em;line-height:1" class="tn">1,468.20</span><span class="xs muted">现价 48 / 700</span></div>
+     <div style="display:flex;align-items:baseline;gap:16px;border-bottom:1px solid var(--line);padding-bottom:8px"><span style="font-size:28px;font-weight:650">贵州茅台</span><span class="xs muted">标题 28 / 650</span></div>
+     <div style="display:flex;align-items:baseline;gap:16px;border-bottom:1px solid var(--line);padding-bottom:8px"><span style="font-size:17px">正文与指标值 17 / 400</span></div>
+     <div style="display:flex;align-items:baseline;gap:16px"><span style="font-size:13px;color:var(--ink2)">标签、单位、时效 13 / 400 灰</span></div>
+    </div>
+    <p class="small" style="margin-top:18px">圆角：卡片 18–24px，控件 10px，标签 99px。间距：4 的倍数（8 / 12 / 16 / 24 / 32 / 56）。阴影：只在浮层（联想框、玻璃导航）使用。</p>
+   </div>
+  </div>
+
+  <h3>体验指标与可用性测试</h3>
+  <p class="sub" style="font-size:17px">"好看、好用"如果没有指标，答辩时只能靠感觉。下面的目标都可以用 5 人可用性测试（出声思考 + 计时 + SUS 问卷）验证；数字是设计目标，尚未实测。</p>
+  <div class="tw scroll">
+  <table class="mid stack">
+   <thead><tr><th>维度</th><th>测试任务</th><th>目标</th><th>失败时先改什么</th></tr></thead>
+   <tbody>
+    <tr><td><b>可发现</b></td><td>只给"光线传媒"四个字，找到今天的涨跌幅</td><td>5 人中 ≥ 4 人在 15 秒内完成</td><td>搜索的拼音与名称匹配、联想位置</td></tr>
+    <tr><td><b>可理解</b></td><td>说出页面上的价格是实时、延迟还是模拟</td><td>5 人中 ≥ 4 人答对</td><td>时效标签的位置与措辞</td></tr>
+    <tr><td><b>可解释</b></td><td>在传媒股 K 线上找到"上映"那天，并说出之后 5 天的走势</td><td>≥ 3 人在 30 秒内完成</td><td>事件编号的可见度、悬停提示</td></tr>
+    <tr><td><b>不误读</b></td><td>看完内容管线卡后，回答"票房 10 亿是否等于公司收入 10 亿"</td><td>≥ 4 人回答"否"</td><td>票房分账提示的位置</td></tr>
+    <tr><td><b>满意度</b></td><td>完成全部任务后填写 SUS 量表</td><td>平均分 ≥ 75</td><td>按访谈中出现最多的抱怨排序修改</td></tr>
+    <tr><td><b>对照</b></td><td>同一任务在东方财富个股页上再做一遍</td><td>晴雨用时更短</td><td>若无优势，回到信息分层重新排版</td></tr>
+   </tbody>
+  </table>
+  </div>
+
+  <h3>前沿设计参考</h3>
+  <div class="tw scroll">
+  <table class="mid stack">
+   <thead><tr><th>趋势</th><th>来源</th><th>在晴雨中的用法</th><th>边界</th></tr></thead>
+   <tbody>
+    <tr><td><b>Liquid Glass 材质</b></td><td>Apple WWDC 2025，iOS 26 / macOS Tahoe 26</td><td>顶部导航与移动端底部标签栏用 <code>backdrop-filter: blur(20px) saturate(180%)</code> 半透明</td><td>只用于导航和浮层；正文、数字永不放在玻璃上（对比度问题已被广泛批评）</td></tr>
+    <tr><td><b>滚动收缩导航</b></td><td>iOS 26 标签栏滚动时收缩</td><td>详情页下滑时行情头收缩为一行（名称 + 价格 + 涨跌）吸顶</td><td>用 CSS scroll-driven 动画，不支持时降级为普通吸顶</td></tr>
+    <tr><td><b>Bento 网格</b></td><td>Dribbble / Behance 金融看板常见版式</td><td>首页：指数、自选、热门、涨跌分布四块大小不一的卡片</td><td>只用在首页，详情页保持线性阅读</td></tr>
+    <tr><td><b>频道主题</b></td><td>Apple TV App、影院售票界面的深色观影氛围</td><td>进入传媒频道时整体切换为"放映厅"深色主题，作品卡用 2:3 海报比例</td><td>只换色与卡片比例，布局规则不变；行情红绿依旧</td></tr>
+    <tr><td><b>图表讲故事</b></td><td>Google Finance 2025 改版：点击 K 线关键时刻看原因</td><td>K 线事件锚点；为晴雨卡的"证据"做铺垫</td><td>P2，先用 Mock 公告验证交互</td></tr>
+    <tr><td><b>命令面板</b></td><td>Linear、Raycast、⌘K 范式</td><td>⌘K 打开全局搜索，可直接输入代码跳转</td><td>与首页搜索框共用一个组件</td></tr>
+    <tr><td><b>View Transitions</b></td><td>浏览器原生 View Transitions API</td><td>从首页热门卡进入详情时，股票名与价格做共享元素过渡</td><td>渐进增强，不支持的浏览器直接跳转</td></tr>
+   </tbody>
+  </table>
+  </div>
+
+  <h3>情绪板</h3>
+  <div class="g3" style="margin-top:24px">
+   <div class="tile"><h4>Watchlist 卡片</h4><p>"Stock Market – Watchlist Overview" 一类作品：每只股票一张卡，左名称右迷你走势，数字右对齐。用于首页自选卡。</p></div>
+   <div class="tile"><h4>Robinhood 风格概念稿</h4><p>"Robinhood Dashboard Concept"：大面积留白、单线面积图、单一品牌色。用于详情页的整体气质。</p></div>
+   <div class="tile"><h4>Fintech Bento</h4><p>"Features Bento Grids for SaaS Fintech"：大小卡片拼接、深浅两套。用于首页布局，但去掉渐变与发光。</p></div>
+  </div>
+  <p class="xs muted" style="margin-top:12px">检索词：finance dashboard web、stock market dashboard、fintech bento grid、stock analysis web app（Dribbble / Behance / Pinterest，2026-11）。作品链接见文末来源。</p>
+ </div>
+</section>
+
+<style>
+.wf{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px;margin-top:20px}
+.wf div{border:1.5px dashed var(--line);border-radius:12px;padding:12px;font-size:13px;color:var(--ink2);display:flex;flex-direction:column;justify-content:center;min-height:56px}
+.wf div b{color:var(--ink);font-weight:600;font-size:14px}
+.arch{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:stretch;margin-top:28px}
+.arch .tile{display:flex;flex-direction:column;gap:6px}
+.arr{align-self:center;color:var(--ink2);font-size:13px;text-align:center;white-space:nowrap}
+.arr b{display:block;font-size:22px;color:var(--blue);line-height:1}
+/* ===== prototype ===== */
+.ptools{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;margin:28px 0 18px}
+.grp{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2)}
+.pframe{margin:0 auto;transition:max-width .35s ease}
+.pframe[data-device=phone]{max-width:400px}
+.pframe[data-device=phone] .wbar{display:none}
+.pframe[data-device=phone] .win{border:10px solid #1d1d1f;border-radius:46px}
+.pframe[data-device=phone] .pin{height:740px;overflow-y:auto;overscroll-behavior:contain}
+.papp{container:papp/inline-size;position:relative}
+.pin{min-height:560px}
+.lnk{background:none;border:0;font:inherit;color:var(--ink2);cursor:pointer;padding:14px 0}
+.lnk:hover{color:var(--ink)}.lnk.lg{color:var(--ink)}
+.lnk:focus-visible,.rowbtn:focus-visible,.chip:focus-visible,.star:focus-visible,.bk:focus-visible,.mtile:focus-visible,.heat button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.srch{position:relative;margin-left:auto;width:min(300px,48%)}
+.sin{width:100%;font:inherit;font-size:16px;padding:7px 12px;border-radius:10px;border:1px solid transparent;background:var(--tile2);color:var(--ink)}
+.sin:focus{outline:2px solid var(--blue);outline-offset:0;background:var(--tile)}
+.sugg{position:absolute;top:calc(100% + 6px);left:0;right:0;min-width:250px;background:var(--tile);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.2),0 0 0 1px var(--line);padding:6px;z-index:30}
+.sugg button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;border:0;background:none;font:inherit;font-size:14px;color:var(--ink);padding:9px 10px;border-radius:9px;cursor:pointer;text-align:left;min-height:40px}
+.sugg button.on,.sugg button:hover{background:var(--tile2)}
+.sugg mark{background:none;color:var(--blue);font-weight:700}
+.sugg .hint{font-size:13px;color:var(--ink2);padding:8px 10px}
+.hm-hero{text-align:center;padding:44px 20px 26px}
+.hm-hero b{display:block;font-size:clamp(28px,6cqi,42px);letter-spacing:-.03em;line-height:1.1}
+.hm-hero .srch{margin:18px auto 0;width:min(460px,100%)}
+.hm-hero .sin{padding:12px 16px;border-radius:14px}
+.bento{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:8px 24px 16px}
+.bento .span2{grid-column:span 2}.bento .span4{grid-column:span 4}
+.idx{font-size:12px}.idx b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
+.spark{height:34px;margin-top:6px;position:relative}.spark svg{position:absolute;inset:0;width:100%;height:100%}
+.rowbtn{display:flex;justify-content:space-between;gap:8px;width:100%;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;font-size:13px;color:var(--ink);padding:8px 0;cursor:pointer;text-align:left;min-height:36px}
+.rowbtn:last-child{border-bottom:0}.rowbtn:hover span:first-child{color:var(--blue)}
+.rowbtn b{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.mtile{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:center;width:100%;border:0;border-radius:16px;background:#0b0b0c;color:#f5f5f7;padding:20px;cursor:pointer;text-align:left;font:inherit}
+.mtile h4{font-size:19px}.mtile p{color:#a1a1a6;font-size:13px;margin:6px 0 10px}.mtile .go{color:#2997ff;font-size:14px}
+.minih{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.minih i{height:30px;border-radius:6px;display:block}
+.dtop{display:flex;align-items:center;gap:12px;padding:12px 24px 0;font-size:13px;color:var(--ink2);flex-wrap:wrap}
+.bk{border:0;background:none;color:var(--blue);font:inherit;cursor:pointer;padding:6px 0;min-height:32px}
+.star{margin-left:auto;border:0;background:var(--tile2);border-radius:99px;padding:6px 14px;font:inherit;font-size:13px;cursor:pointer;color:var(--ink);min-height:32px}
+.star[aria-pressed=true]{color:#c77c00}
+.tag.mk{background:light-dark(#fff0d6,#3a2a10);color:light-dark(#8a5300,#ffb340)}
+.tip{position:absolute;pointer-events:none;background:var(--tile);box-shadow:0 6px 24px rgba(0,0,0,.18),0 0 0 1px var(--line);border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.55;white-space:nowrap;display:none;z-index:5;font-variant-numeric:tabular-nums}
+.evl{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--ink2);margin-top:10px}
+.evl b{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--blue);color:#fff;font-size:10px;margin-right:4px}
+.mrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;padding:16px 24px 0}
+.pipe div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+.pipe div:last-child{border:0}
+.pipe .st{grid-row:span 2;align-self:start}
+.stv{min-height:440px;display:grid;place-items:center;padding:40px 24px;text-align:center}
+.stv .in{max-width:440px;display:grid;gap:12px;justify-items:center}
+.stv h4{font-size:22px}
+.prog{height:6px;border-radius:9px;background:var(--tile2);overflow:hidden;width:100%}.prog i{display:block;height:100%;width:0;background:var(--blue);border-radius:9px;transition:width .2s linear}
+.sk{background:linear-gradient(90deg,var(--tile2) 25%,color-mix(in srgb,var(--tile2) 40%,var(--tile)) 50%,var(--tile2) 75%);background-size:200% 100%;border-radius:10px;animation:sh 1.3s infinite linear}
+@keyframes sh{to{background-position:-200% 0}}
+.theaterv{--bg2:#0b0b0c;--tile:#161618;--tile2:#26262a;--ink:#f5f5f7;--ink2:#a1a1a6;--line:#2e2e32;--blue:#2997ff;--up:#ff453a;--down:#30d158;color-scheme:dark;background:#000;color:var(--ink);padding:26px 24px 28px;min-height:560px}
+.greenup{--up:light-dark(#11804a,#30d158);--down:light-dark(#e0352b,#ff453a);--upbg:light-dark(#e6f4ec,#0f2a1a);--downbg:light-dark(#fdecea,#3a1513)}
+.greenup .theaterv{--up:#30d158;--down:#ff453a}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+.chip{border:0;border-radius:99px;padding:7px 14px;background:var(--tile2);color:var(--ink);font:inherit;font-size:13px;cursor:pointer;min-height:36px}
+.chip[aria-pressed=true]{background:#f5f5f7;color:#000;font-weight:600}
+.heat{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.heat button{border:0;border-radius:14px;padding:14px;text-align:left;color:#fff;cursor:pointer;font:inherit;min-height:100px;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
+.heat small{opacity:.8;font-size:12px}.heat b{font-size:20px;font-variant-numeric:tabular-nums}
+.cal{position:relative;height:74px;margin-top:10px}
+.cal .ax{position:absolute;left:0;right:0;top:0;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));font-size:11px;color:var(--ink2)}
+.cal .ax span{border-left:1px solid var(--line);padding-left:4px}
+.cal .blk{position:absolute;height:20px;border-radius:5px;font-size:11px;color:#fff;overflow:hidden;white-space:nowrap;padding:2px 6px;line-height:16px}
+.cal .now{position:absolute;top:14px;bottom:0;width:2px;background:#f5f5f7}
+.cal .now span{position:absolute;bottom:-2px;left:6px;font-size:11px;color:#f5f5f7;white-space:nowrap}
+.gl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+.gl div{background:var(--tile);border-radius:12px;padding:12px;font-size:12px;color:var(--ink2)}.gl b{display:block;color:var(--ink);font-size:14px;margin-bottom:2px}
+.tries{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:18px}
+.tries button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--tile);color:var(--ink);border-radius:99px;padding:7px 14px;cursor:pointer;min-height:36px}
+.tries button:hover{border-color:var(--blue);color:var(--blue)}
+@container papp (max-width:660px){
+ .anav{padding:0 14px;gap:10px}.anav .lk{display:none}.srch{width:auto;flex:1}
+ .shead,.ctx,.sbody,.srow,.dtop,.mrow{padding-left:14px;padding-right:14px}
+ .sbody,.srow,.mrow{grid-template-columns:minmax(0,1fr)}.srow .card{grid-column:auto!important}
+ .shead{gap:6px 16px;padding-top:16px}.shead .px{font-size:38px}.shead .xs.muted[style]{margin-left:0!important}
+ .bento{grid-template-columns:repeat(2,minmax(0,1fr));padding:8px 14px 14px}.bento .span4{grid-column:span 2}
+ .mtile{grid-template-columns:minmax(0,1fr)}
+ .heat{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .gl{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .theaterv{padding:20px 14px}
+ .hm-hero{padding:30px 14px 18px}
+ .chartbox{height:240px}
+}
+@media(max-width:860px){.arch{grid-template-columns:minmax(0,1fr)}.arr b{transform:rotate(90deg)}}
+@media(max-width:600px){.wf{grid-template-columns:minmax(0,1fr)}.wf div{grid-column:auto!important}}
+</style>
+
+<!-- ============ UI / PROTOTYPE ============ -->
+<section class="band" id="ui">
+ <div class="wrap">
+  <h2>交互原型</h2>
+  <p class="sub">原型用页面里的固定 Mock 数据扮演后端，每次"查询"都经过一层模拟网络（延迟、冷启动、故障），所以能走查到所有状态。真实工程里，这些数据来自 FastAPI，界面与交互保持一致。</p>
+
+  <div class="ptools">
+   <div class="grp"><span>设备</span><div class="seg" role="group" aria-label="设备"><button type="button" data-dev="desktop" aria-pressed="true">桌面</button><button type="button" data-dev="phone" aria-pressed="false">手机</button></div></div>
+   <div class="grp"><span>网络</span><div class="seg" role="group" aria-label="模拟网络"><button type="button" data-net="ok" aria-pressed="true">正常</button><button type="button" data-net="cold" aria-pressed="false">冷启动</button><button type="button" data-net="err" aria-pressed="false">后端故障</button></div></div>
+   <div class="grp"><span>配色</span><div class="seg" role="group" aria-label="涨跌配色"><button type="button" data-col="red" aria-pressed="true">红涨绿跌</button><button type="button" data-col="green" aria-pressed="false">绿涨红跌</button></div></div>
+   <button type="button" class="btn" id="preset" style="background:var(--tile2);color:var(--ink)">重置原型</button>
+  </div>
+
+  <div class="pframe" id="pframe" data-device="desktop">
+   <div class="win">
+    <div class="wbar"><i></i><i></i><i></i><span class="url" id="purl">qingyu.vercel.app</span></div>
+    <div class="papp" id="papp">
+     <div class="pin" id="pin">
+      <div class="anav">
+       <button type="button" class="lnk lg" data-go="home">晴雨</button>
+       <span class="lk"><button type="button" class="lnk" data-go="home">市场</button><button type="button" class="lnk" data-go="sector">传媒频道</button><button type="button" class="lnk" data-go="home">自选</button></span>
+       <div class="srch"><input class="sin" id="navq" type="text" autocomplete="off" placeholder="代码 / 名称 / 拼音" aria-label="搜索股票"><div class="sugg" hidden></div></div>
+      </div>
+      <div id="pview" aria-live="polite"></div>
+     </div>
+    </div>
+   </div>
+  </div>
+
+  <div class="tries">
+   <span class="muted small">试一试：</span>
+   <button type="button" data-try="open">打开「光线传媒」看事件锚点</button>
+   <button type="button" data-try="py">搜索拼音 mgcm</button>
+   <button type="button" data-try="sector">进入传媒频道</button>
+   <button type="button" data-try="nf">查询 999999</button>
+   <button type="button" data-try="cold">模拟冷启动</button>
+   <button type="button" data-try="err">模拟后端故障</button>
+  </div>
+  <p class="xs muted" style="margin-top:12px">原型内的行情为模拟数据，公司名称仅用于识别；作品、事件与内容管线均为虚构示例。</p>
+
+  <h3>状态与触发条件</h3>
+  <div class="tw scroll">
+  <table class="mid stack">
+   <thead><tr><th>状态</th><th>何时出现</th><th>原型里怎么触发</th><th>界面与文案</th></tr></thead>
+   <tbody>
+    <tr><td><b>加载</b></td><td>每次查询，响应前</td><td>任意查询（约 0.45 秒）</td><td>与详情页同形的骨架，避免跳动</td></tr>
+    <tr><td><b>联想无结果</b></td><td>输入既不是 6 位代码，也匹配不到名称或拼音</td><td>输入 "abc12"</td><td>就地提示，不发请求、不跳页</td></tr>
+    <tr><td><b>未找到</b></td><td>6 位代码不在覆盖范围，API 返回 404</td><td>查询 999999</td><td>"没有找到"，给出三个示例代码</td></tr>
+    <tr><td><b>服务唤醒中</b></td><td>免费后端休眠后的首次请求，超过 3 秒未返回</td><td>网络切到"冷启动"后查询</td><td>进度条和原因说明，完成后自动显示</td></tr>
+    <tr><td><b>请求失败</b></td><td>网络错误、超时或 5xx</td><td>网络切到"后端故障"后查询</td><td>可重试；不显示旧数据，不偷偷改用本地 Mock</td></tr>
+    <tr><td><b>空筛选</b></td><td>传媒频道某个二级行业没有成分</td><td>频道里点"电视广播Ⅱ"</td><td>说明原因，而不是空白</td></tr>
+   </tbody>
+  </table>
+  </div>
+
+  <h3>详情页线框规格</h3>
+  <p class="sub" style="font-size:17px">桌面宽 1240px，12 栏，间距 16px。</p>
+  <div class="wf">
+   <div style="grid-column:span 12"><b>全局导航 · 52px · 玻璃吸顶</b>Logo 左 · 市场 / 传媒频道 / 自选 · 搜索框右（最宽 300px，"/" 聚焦，联想 ≤ 8 条）</div>
+   <div style="grid-column:span 12"><b>面包屑与操作 · 36px</b>‹ 返回 · 市场 / 申万一级 / 二级 · 右侧"加入自选"</div>
+   <div style="grid-column:span 7"><b>行情头 · 约 96px</b>名称 22/700 · 代码与板块 13 灰 · 现价 48/700 涨跌色 · 涨跌额与幅 17/600</div>
+   <div style="grid-column:span 5"><b>时效与规则标签</b>±10% / ±20% · T+1 · 申万行业 · 题材 · 模拟数据</div>
+   <div style="grid-column:span 8;min-height:200px"><b>K 线卡 · 8 栏 · 高 330px</b>周期分段控件 + 图例 · 主图 70% · 成交量 24%<br>传媒股：事件编号圆点 + 档期色带，图下为事件图例</div>
+   <div style="grid-column:span 4;min-height:200px"><b>指标卡 · 4 栏</b>两列 × 五行，数值右对齐等宽<br>下方：晴雨卡占位（虚线框）</div>
+   <div style="grid-column:span 8"><b>行业模块插槽</b>传媒股：内容管线（在映 / 待映 / 储备 + 公司角色）；其他：资讯与公告</div>
+   <div style="grid-column:span 4"><b>行业小贴士</b>传媒股："票房 ≠ 收入"分账说明</div>
+   <div style="grid-column:span 12"><b>页脚</b>数据来源与时效 · Lightweight Charts™ 由 TradingView 提供 · 风险提示</div>
+  </div>
+  <p class="xs muted" style="margin-top:12px">断点按容器宽度（CSS Container Queries）而不是窗口宽度：≥ 660px 两栏，&lt; 660px 单列、现价降为 38px、指标两列。传媒频道页：标题与平均涨跌 → 二级行业筛选 → 成分热力格 → 档期日历条 → 术语速查。</p>
+ </div>
+</section>
+
+<!-- ============ TECH ============ -->
+<section class="band alt" id="tech">
+ <div class="wrap">
+  <h2>技术方案</h2>
+  <p class="sub">前后端分离，接口契约先行。前端只认契约，不关心数据来自 Mock 还是 AKShare。这让"先用假数据跑通"与"之后换真数据"变成改一个环境变量；传媒的事件与板块数据也按同样方式先 Mock、后替换。</p>
+
+  <div class="arch">
+   <div class="tile"><h4>浏览器</h4><p>React 18 + Vite + TypeScript<br>Tailwind CSS（令牌映射）<br>Lightweight Charts v5<br>部署：Vercel（静态 + CDN）</p></div>
+   <div class="arr"><b>→</b>HTTPS / JSON<br>CORS 白名单</div>
+   <div class="tile"><h4>API 服务</h4><p>FastAPI + Pydantic v2<br>路由：health / search / quote / kline，预留 sector<br>TTL 内存缓存（快照 30s，K 线 10min）<br>部署：Render Free（Python）</p></div>
+   <div class="arr"><b>→</b>DataProvider 接口<br>DATA_SOURCE=mock|akshare</div>
+   <div class="tile"><h4>数据源</h4><p>MockProvider：本地 JSON（默认，含传媒事件）<br>AkshareProvider：<code>stock_zh_a_hist</code> 等<br>失败自动回退 Mock，响应带 <code>source</code> 字段</p></div>
+  </div>
+
+  <h3>技术选型与理由</h3>
+  <div class="tw scroll">
+  <table class="mid stack">
+   <thead><tr><th>层</th><th>选择</th><th>备选</th><th>理由</th></tr></thead>
+   <tbody>
+    <tr><td><b>前端框架</b></td><td>React + Vite + TS</td><td>Vue 3；Streamlit</td><td>AI 编码工具对 React 生态生成质量最高；类型与后端 schema 一一对应，联调少出错</td></tr>
+    <tr><td><b>图表</b></td><td>Lightweight Charts v5</td><td>ECharts</td><td>TradingView 开源（Apache 2.0），专为金融 K 线设计、体积约 35–45KB；事件锚点可用其 series markers 实现；许可要求注明 TradingView 署名</td></tr>
+    <tr><td><b>样式</b></td><td>Tailwind + CSS 变量</td><td>CSS Modules</td><td>令牌集中在 tokens.css；深浅色与"放映厅"频道主题只换变量；组件按容器宽度响应</td></tr>
+    <tr><td><b>后端</b></td><td>FastAPI</td><td>Flask</td><td>自动生成 OpenAPI 文档（/docs）可直接作为接口说明；Pydantic 校验入参</td></tr>
+    <tr><td><b>数据</b></td><td>Mock JSON → AKShare</td><td>Tushare（需 token 与积分）</td><td>AKShare 免费开源、无需注册，<code>stock_zh_a_hist</code> 支持日 / 周 / 月与前后复权；传媒事件先人工整理</td></tr>
+    <tr><td><b>部署</b></td><td>Vercel（前）+ Render（后）</td><td>后端也放 Vercel</td><td>Vercel 原生支持 FastAPI 零配置，但 pandas / akshare 依赖较重；Render 跑常驻 Python 进程更稳。免费版 15 分钟无流量会休眠，前端需做唤醒态</td></tr>
+   </tbody>
+  </table>
+  </div>
+
+  <h3>接口契约 v1.1</h3>
+  <p class="sub" style="font-size:17px">前后端共同遵守；版本2 增加了传媒预留字段与接口。</p>
+  <div class="tw scroll">
+  <table class="mid stack">
+   <thead><tr><th>方法与路径</th><th>参数</th><th>返回</th><th>错误</th></tr></thead>
+   <tbody>
+    <tr><td><code>GET /api/health</code></td><td>—</td><td><code>{status:"ok", source:"mock", version}</code></td><td>—</td></tr>
+    <tr><td><code>GET /api/search</code></td><td><code>q</code> 必填，1–20 字符；<code>limit</code> 默认 8</td><td><code>SearchItem[]</code>：code、name、exchange、board、pinyin</td><td>400 参数为空</td></tr>
+    <tr><td><code>GET /api/quote/{code}</code></td><td><code>code</code> 6 位数字</td><td><code>Quote</code>（见下）</td><td>400 格式错误 · 404 未找到 · 502 上游失败</td></tr>
+    <tr><td><code>GET /api/kline/{code}</code></td><td><code>period</code> daily|weekly|monthly；<code>adjust</code> qfq|hfq|none；<code>limit</code> 30–500，默认 120</td><td><code>{code, period, adjust, bars: Bar[], events?: Event[], source}</code></td><td>同上 · 422 参数枚举错误</td></tr>
+    <tr><td><code>GET /api/sector/{id}</code><span class="tag b" style="margin-left:6px">M8</span></td><td><code>id</code> 如 <code>sw-media</code>；<code>l2</code> 可选，按二级行业过滤</td><td><code>{id, name, avg_change_pct, members: [{code, name, sw_l2, change_pct, market_cap}], calendar: Window[]}</code></td><td>404 未知板块</td></tr>
+   </tbody>
+  </table>
+  </div>
+  <div class="g2" style="margin-top:20px">
+   <div class="cb"><button class="btn" data-copy="cQuote">复制</button>
+<pre id="cQuote">// GET /api/quote/600519  → 200
+{
+  "code": "600519",
+  "symbol": "SH600519",
+  "name": "贵州茅台",
+  "exchange": "SH",          // SH | SZ | BJ
+  "board": "主板",            // 主板 | 创业板 | 科创板 | 北交所
+  "limit_pct": 10,
+  "price": 1468.20,
+  "change": 16.80,
+  "change_pct": 1.16,
+  "open": 1452.00, "high": 1474.90, "low": 1447.10,
+  "prev_close": 1451.40,
+  "volume": 31200,           // 手（1 手 = 100 股）
+  "amount": 4560000000,      // 元
+  "turnover_rate": 0.25,     // %
+  "amplitude": 1.92,         // %
+  "pe_ttm": 20.8,
+  "market_cap": 1844000000000,
+  "sw_l1": "食品饮料", "sw_l2": "白酒Ⅱ",   // v1.1 新增
+  "tags": [],                // 题材标签，如 ["长视频平台","AI 短剧"]
+  "status": "closed",        // trading | closed | suspended
+  "ts": "2026-11-24T15:00:00+08:00",
+  "source": "mock"           // mock | akshare
+}</pre></div>
+   <div class="cb"><button class="btn" data-copy="cErr">复制</button>
+<pre id="cErr">// GET /api/kline/300251?period=daily&amp;limit=2  → 200
+{
+  "code": "300251", "period": "daily", "adjust": "qfq",
+  "bars": [ { "time": "2026-11-26", "open": 18.30, "high": 18.92,
+              "low": 18.12, "close": 18.51, "volume": 721300 },
+            { "time": "2026-11-27", ... } ],
+  "events": [                // v1.1 新增，可选
+    { "date": "2026-09-24", "type": "release",
+      "title": "《潮汐之城》上映", "source": "mock" } ],
+  "source": "mock"
+}
+
+// GET /api/quote/123456  → 404（统一错误体）
+{ "error": { "code": "SYMBOL_NOT_FOUND",
+             "message": "未找到代码 123456" } }
+
+// 错误码：INVALID_SYMBOL(400) SYMBOL_NOT_FOUND(404)
+//        UPSTREAM_ERROR(502)  VALIDATION_ERROR(422)</pre></div>
+  </div>
+  <p class="small muted" style="margin-top:16px">代码规则（<code>utils/symbols.py</code>）：600/601/603/605→沪市主板，688/689→科创板；000/001/002/003→深市主板，300/301→创业板；以 4、8、920 开头→北交所。B 股与基金本期不支持，返回 404。事件类型 <code>type</code> 取值：filing（备案）· schedule（定档）· release（上映 / 开播）· milestone（票房或播放里程碑）· streaming（上线流媒体）· notice（公告）· report（财报）。非功能要求：Mock 下首屏 &lt; 1.5 秒；带缓存时接口 p95 &lt; 500ms；所有接口开启 CORS 白名单，不开放 <code>*</code>。</p>
+ </div>
+</section>
+
+<!-- ============ VIBE CODING ============ -->
+<section class="band" id="vibe">
+ <div class="wrap">
+  <h2>Vibe Coding 任务安排</h2>
+  <p class="sub">先写契约和 Mock，再让 AI 写代码。AI 写代码很快，返工也很快。下面的安排把每一步限制在"一次提示、一次运行、一次提交"之内，任何一步失败都能回滚到上一个能跑的版本。</p>
+
+  <div class="g4" style="margin-top:36px">
+   <div class="tile"><h4>契约先行</h4><p>把上方接口契约存为 <code>docs/api-contract.md</code>，每个提示词都粘进去，前后端各自生成也能对上。</p></div>
+   <div class="tile"><h4>版本钉死</h4><p>提示里写明 Lightweight Charts v5（用 <code>chart.addSeries(CandlestickSeries)</code>，不是 v4 写法）、Pydantic v2、React 18。</p></div>
+   <div class="tile"><h4>小步提交</h4><p>每个里程碑结束 <code>git commit</code>，信息用 <code>feat(m3): kline chart</code> 格式，评审能看出过程。</p></div>
+   <div class="tile"><h4>人审三件事</h4><p>AI 生成后检查：控制台有无报错、接口返回是否符合契约、窄屏是否溢出。不过三关不提交。</p></div>
+  </div>
+
+  <h3>推荐仓库目录</h3>
+  <div class="cb"><button class="btn" data-copy="cTree">复制</button>
+<pre id="cTree">qingyu/
+├── README.md                  # 简介、在线地址、截图、本地启动、接口说明、免责声明
+├── .gitignore                 # node_modules、.venv、.env、dist、__pycache__
+├── docs/
+│   ├── PRD.html               # 本文档
+│   ├── api-contract.md        # 接口契约（提示词的"单一事实来源"）
+│   ├── media-glossary.md      # 传媒术语一句话解释（定档、分账、S+、集均 V30、版号…）
+│   └── screenshots/           # 首页、详情、移动端、状态页截图
+├── backend/
+│   ├── app/
+│   │   ├── main.py            # FastAPI 实例 app、CORS、注册路由、统一异常处理
+│   │   ├── config.py          # DATA_SOURCE、ALLOWED_ORIGINS、CACHE_TTL（pydantic-settings）
+│   │   ├── schemas.py         # Quote、Bar、KlineResp、SearchItem、ErrorBody
+│   │   ├── api/
+│   │   │   ├── health.py
+│   │   │   ├── search.py
+│   │   │   ├── stock.py       # /quote/{code}  /kline/{code}（含 events）
+│   │   │   └── sector.py      # /sector/{id}（M8）
+│   │   ├── services/
+│   │   │   ├── provider.py    # DataProvider 抽象类 + get_provider()
+│   │   │   ├── mock_provider.py
+│   │   │   ├── akshare_provider.py   # 失败时抛 UpstreamError → 回退 Mock
+│   │   │   └── cache.py       # 简单 TTL 字典缓存
+│   │   └── utils/
+│   │       └── symbols.py     # 6 位校验、交易所与板块识别、涨跌幅限制
+│   ├── data/mock/
+│   │   ├── stocks.json        # 代码、名称、拼音、板块、申万一/二级、题材（约 50 只，含传媒 9 只以上）
+│   │   ├── sectors.json       # sw-media：成分、档期窗口（M8）
+│   │   ├── events/300251.json # 传媒事件（人工整理，注明来源）
+│   │   └── kline/600519.json  # 每只 250 个交易日日 K
+│   ├── scripts/gen_mock.py    # 随机游走生成 Mock（遵守涨跌幅限制）
+│   ├── tests/test_api.py      # 4 个接口 + 3 种错误
+│   ├── requirements.txt       # fastapi uvicorn pydantic-settings akshare pandas pytest httpx
+│   ├── .env.example
+│   └── render.yaml            # Render 蓝图（可选）
+└── frontend/
+    ├── index.html
+    ├── package.json
+    ├── vite.config.ts         # 开发代理 /api → http://localhost:8000
+    ├── tailwind.config.ts
+    ├── vercel.json            # SPA 重写：所有路径 → /index.html
+    ├── .env.example           # VITE_API_BASE=
+    └── src/
+        ├── main.tsx
+        ├── App.tsx            # 路由：/  /s/:code  /about  *
+        ├── api/
+        │   ├── client.ts      # fetch 封装：8 秒超时、错误体映射、唤醒检测
+        │   └── types.ts       # 与 schemas.py 一一对应
+        ├── pages/
+        │   ├── Home.tsx
+        │   ├── Stock.tsx
+        │   ├── Sector.tsx         # 传媒频道（M8）
+        │   └── About.tsx
+        ├── components/
+        │   ├── SearchBar.tsx      # 联想、键盘导航、"/" 与 ⌘K
+        │   ├── PriceHeader.tsx    # 行情头 + 时效与规则标签
+        │   ├── PeriodSwitch.tsx   # 分段控件
+        │   ├── KlineChart.tsx     # Lightweight Charts v5 + 成交量 + MA
+        │   ├── StatGrid.tsx       # 十项指标
+        │   ├── QingyuCard.tsx     # 晴雨卡占位
+        │   ├── EventMarkers.ts    # 事件 → series markers + 图例
+        │   ├── IndustryModule.tsx # 行业插槽：传媒股渲染内容管线
+        │   ├── SectorHeatmap.tsx  # 成分涨跌热力格
+        │   ├── ReleaseCalendar.tsx# 档期日历条
+        │   └── StateViews.tsx     # Skeleton / NotFound / Error / Waking
+        ├── hooks/
+        │   ├── useStock.ts        # quote + kline 并行请求、缓存
+        │   └── useWatchlist.ts    # localStorage 自选
+        ├── lib/format.ts          # 万 / 亿 / 万亿、百分比、涨跌色
+        └── styles/
+            ├── tokens.css         # 颜色、字号、圆角、间距、深色变量
+            └── channel-media.css  # [data-channel=media] 放映厅主题</pre></div>
+
+  <h3>里程碑与任务拆解</h3>
+  <p class="sub" style="font-size:17px">约 5 个工作日、20 小时；加分项 M8 另需约 3 小时。</p>
+  <div class="tw scroll">
+  <table class="wide stack">
+   <thead><tr><th>里程碑</th><th>时长</th><th>任务</th><th>给 AI 的要点</th><th>验收标准</th></tr></thead>
+   <tbody>
+    <tr><td><b>M0 初始化</b></td><td class="nw">1 h</td><td>建仓库、目录骨架、README 草稿、契约文档</td><td>"按以下目录生成空文件与 .gitignore"</td><td>目录与上方一致，首个 commit</td></tr>
+    <tr><td><b>M1 后端 Mock</b></td><td class="nw">3 h</td><td>FastAPI 四个接口、symbols 校验、Mock 生成脚本、pytest</td><td>粘贴契约；Mock 遵守板块涨跌幅；high ≥ max(open, close)</td><td><code>/docs</code> 可调；<code>pytest</code> 全绿；curl 三个示例码返回 200</td></tr>
+    <tr><td><b>M2 前端骨架</b></td><td class="nw">3 h</td><td>Vite 项目、路由、tokens.css、SearchBar 联想</td><td>tokens 用本文档色板；联想 150ms 防抖、键盘可用</td><td>输入 "gzmt" 出现贵州茅台，回车跳到 <code>/s/600519</code></td></tr>
+    <tr><td><b>M3 详情页</b></td><td class="nw">4 h</td><td>PriceHeader、KlineChart、PeriodSwitch、StatGrid</td><td>v5 API；红涨绿跌；成交量独立价格轴；ResizeObserver</td><td>三周期切换正常；十字光标显示 OHLC；数值单位正确</td></tr>
+    <tr><td><b>M4 联调与状态</b></td><td class="nw">3 h</td><td>四种状态页、首页 Bento、错误映射、CORS</td><td>请求 &gt; 3 秒且为首次 → Waking；404 → NotFound</td><td>断开后端时有错误页且可重试；控制台零报错</td></tr>
+    <tr><td><b>M5 真实数据</b><span class="tag" style="margin-left:4px">可选</span></td><td class="nw">2 h</td><td>AkshareProvider、缓存、失败回退</td><td>字段映射到契约；异常一律转 UpstreamError</td><td><code>DATA_SOURCE=akshare</code> 时返回 <code>source:"akshare"</code>；上游失败时回退且界面提示</td></tr>
+    <tr><td><b>M6 部署</b></td><td class="nw">2 h</td><td>Render 后端、Vercel 前端、环境变量、CORS 白名单</td><td>生成 render.yaml 与 vercel.json</td><td>线上地址可用，手机 4G 网络打开正常</td></tr>
+    <tr><td><b>M7 打磨与交付</b></td><td class="nw">2 h</td><td>深色、自选、配色切换、截图、README、录屏</td><td>"检查所有组件在 360px 下是否溢出"</td><td>交付清单全部勾选</td></tr>
+    <tr><td><b>M8 传媒频道 Lite</b><span class="tag b" style="margin-left:4px">加分</span></td><td class="nw">3 h</td><td>sectors.json、events、/api/sector、Sector 页、事件锚点、放映厅主题</td><td>"把 events 映射为 Lightweight Charts 的 series markers，编号与图例一致"</td><td>首页可进入频道；筛选空状态有说明；光线传媒 K 线显示事件编号与档期色带</td></tr>
+   </tbody>
+  </table>
+  </div>
+
+  <h3>提示词模板</h3>
+  <div class="g2">
+   <div class="cb"><button class="btn" data-copy="pr1">复制</button>
+<pre id="pr1">【M1 后端】你是资深 Python 工程师。在 backend/ 下用
+FastAPI + Pydantic v2 实现下面的接口契约（原样遵守字段
+名与错误体）：<粘贴 docs/api-contract.md>
+要求：
+1. 数据源用 DataProvider 抽象，本次只实现 MockProvider，
+   读取 data/mock/ 下的 JSON；环境变量 DATA_SOURCE 默认 mock。
+2. 写 scripts/gen_mock.py：为 600519、000001、300750、
+   601318、688981、002594 各生成 250 个交易日日 K（随机游走，
+   单日涨跌不超过所属板块限制，high≥max(open,close)，
+   low≤min(open,close)，volume 单位为手）。
+3. utils/symbols.py 识别交易所与板块，非法代码抛 400。
+4. CORS 白名单读 ALLOWED_ORIGINS（逗号分隔）。
+5. tests/test_api.py 用 httpx TestClient 覆盖 4 个接口
+   和 400/404/422 三种错误。
+只输出文件内容，不要解释。</pre></div>
+   <div class="cb"><button class="btn" data-copy="pr2">复制</button>
+<pre id="pr2">【M3 K 线组件】用 React 18 + TypeScript 写
+src/components/KlineChart.tsx，依赖 lightweight-charts@5。
+注意 v5 写法：createChart() 后用
+chart.addSeries(CandlestickSeries, opts)、
+chart.addSeries(HistogramSeries, opts)、
+chart.addSeries(LineSeries, opts)，不要用 v4 的
+addCandlestickSeries。
+props: bars: Bar[]; upColor; downColor; theme。
+- 涨（close≥open）用 upColor，默认红 #e0352b；跌用绿 #11804a
+- 成交量放在独立 priceScaleId，scaleMargins top 0.78
+- 前端计算 MA5、MA20 两条线（橙 #ff9f0a、蓝 #0071e3）
+- ResizeObserver 自适应宽高；卸载时 chart.remove()
+- theme 变化时 applyOptions 更新背景、网格和文字颜色
+- 订阅十字光标，回调给父组件显示 OHLC
+- 无网格竖线、横线用 10% 透明度，字体继承页面</pre></div>
+   <div class="cb"><button class="btn" data-copy="pr3">复制</button>
+<pre id="pr3">【M4 状态与客户端】实现 src/api/client.ts 与
+src/components/StateViews.tsx：
+- request&lt;T&gt;(path) 读取 import.meta.env.VITE_API_BASE，
+  8 秒超时用 AbortController；
+- 非 2xx 时解析 {error:{code,message}}，抛 ApiError；
+- 首次请求超过 3 秒未返回时触发 onWaking 回调，
+  页面显示"正在唤醒服务"进度条（后端为 Render 免费实例，
+  休眠后首次请求约 30–60 秒）；
+- StateViews 导出 Skeleton（与详情页布局同形）、
+  NotFound(code)（给出 600519/000001/300750 三个示例链接）、
+  ErrorView(onRetry)、Waking；
+- 全部使用 tokens.css 的变量，支持深色，360px 不溢出。</pre></div>
+   <div class="cb"><button class="btn" data-copy="pr5">复制</button>
+<pre id="pr5">【M8 传媒频道】在现有项目上新增传媒频道，先 Mock：
+1. backend/data/mock/sectors.json：sw-media 的成分（code、
+   name、sw_l2），以及档期窗口（元旦、春节、清明、五一、
+   端午、暑期、国庆、贺岁，给出 start/end 的月-日）。
+2. GET /api/sector/{id}?l2= 返回成分最新涨跌（由 Mock
+   K 线计算）与等权平均涨跌；未知 id 返回 404 统一错误体。
+3. /api/kline 增加可选 events（读 data/mock/events/*.json），
+   type 枚举见 api-contract.md。
+4. 前端 pages/Sector.tsx：根元素 data-channel="media" 切换
+   深色"放映厅"主题；二级行业筛选（无成分时显示说明）；
+   SectorHeatmap 按涨跌幅深浅着色并可点进个股；
+   ReleaseCalendar 画 12 个月刻度、档期色块和"今天"竖线。
+5. KlineChart 支持 events：series.setMarkers 显示编号圆点，
+   图下渲染同编号图例；悬停十字光标时提示事件标题。
+所有作品与事件标注"示例"，不写任何买卖建议措辞。</pre></div>
+   <div class="cb"><button class="btn" data-copy="pr4">复制</button>
+<pre id="pr4">【M6 部署 + 自检】
+1. 生成 backend/render.yaml：type web，runtime python，
+   buildCommand "pip install -r requirements.txt"，
+   startCommand "uvicorn app.main:app --host 0.0.0.0
+   --port $PORT"，region singapore，envVars
+   DATA_SOURCE=mock、ALLOWED_ORIGINS。
+2. 生成 frontend/vercel.json：rewrites 把所有路径指向
+   /index.html，保证刷新 /s/600519 不 404。
+3. 审查整个仓库并列出：会导致浏览器控制台报错的代码、
+   未处理的 Promise、硬编码的 localhost、提交了的密钥、
+   360px 下可能溢出的组件。按严重程度排序，给出修改。</pre></div>
+  </div>
+
+  <h3>部署步骤</h3>
+  <div class="g2" style="margin-top:20px">
+   <div class="tile"><h4>后端 · Render</h4><ul class="clean small muted"><li>New → Web Service → 连接 GitHub 仓库，Root Directory 填 <code>backend</code></li><li>Build：<code>pip install -r requirements.txt</code>；Start：<code>uvicorn app.main:app --host 0.0.0.0 --port $PORT</code></li><li>Region 选 Singapore（离 A 股数据源更近）；Instance 选 Free</li><li>环境变量：<code>DATA_SOURCE=mock</code>，<code>ALLOWED_ORIGINS=https://你的项目.vercel.app</code></li><li>验证：打开 <code>/api/health</code> 和 <code>/docs</code></li></ul></div>
+   <div class="tile"><h4>前端 · Vercel</h4><ul class="clean small muted"><li>Add New Project → 选同一仓库，Root Directory 填 <code>frontend</code>，框架自动识别 Vite</li><li>环境变量：<code>VITE_API_BASE=https://你的服务.onrender.com</code></li><li>部署后把 Vercel 域名回填到 Render 的 <code>ALLOWED_ORIGINS</code> 并重新部署后端</li><li>验证：直接访问 <code>/s/600519</code> 并刷新，不应 404</li><li>答辩前 2 分钟先打开一次，让后端提前醒来</li></ul></div>
+  </div>
+ </div>
+</section>
+
+<!-- ============ DELIVERY ============ -->
+<section class="band alt" id="deliver">
+ <div class="wrap">
+  <h2>极简交付清单</h2>
+  <p class="sub">最终提交只有两个链接，但链接背后要经得起点开。勾选状态保存在你的浏览器里。</p>
+  <div class="g2" style="margin-top:32px" id="checklist"></div>
+
+  <h3>验收测试用例</h3>
+  <div class="tw scroll">
+  <table class="mid stack">
+   <thead><tr><th>编号</th><th>操作</th><th>预期结果</th></tr></thead>
+   <tbody>
+    <tr><td class="nw">TC-01</td><td>首页输入 600519 回车</td><td>进入详情，显示贵州茅台价格、日 K、十项指标，标注数据来源</td></tr>
+    <tr><td class="nw">TC-02</td><td>输入 "nyyh" 或 "宁德"</td><td>联想出现对应股票（Mock 列表内），可键盘选择</td></tr>
+    <tr><td class="nw">TC-03</td><td>输入 "abc12"</td><td>前端即时提示"请输入 6 位代码或名称"，不发请求</td></tr>
+    <tr><td class="nw">TC-04</td><td>访问 <code>/s/123456</code></td><td>NotFound 页，给出三个示例链接；接口返回 404 统一错误体</td></tr>
+    <tr><td class="nw">TC-05</td><td>切换 日 K → 周 K → 月 K</td><td>只有图表重绘，行情头不闪烁，URL 参数同步</td></tr>
+    <tr><td class="nw">TC-06</td><td>后端休眠 20 分钟后访问</td><td>3 秒后出现"正在唤醒服务"，完成后自动显示数据</td></tr>
+    <tr><td class="nw">TC-07</td><td>关闭后端再刷新</td><td>ErrorView 可重试，控制台无未捕获异常</td></tr>
+    <tr><td class="nw">TC-08</td><td>iPhone 390px、系统深色</td><td>无横向滚动，深色配色正确，K 线颜色跟随</td></tr>
+    <tr><td class="nw">TC-09</td><td>设置切换"绿涨红跌"</td><td>价格、涨跌、K 线、指标颜色同步反转并记住</td></tr>
+   </tbody>
+  </table>
+  </div>
+ </div>
+</section>
+
+<!-- ============ RISK ============ -->
+<section class="band" id="risk">
+ <div class="wrap">
+  <h2>风险与对策</h2>
+  <div class="tw scroll">
+  <table class="mid stack">
+   <thead><tr><th>风险</th><th>可能性</th><th>影响</th><th>对策</th></tr></thead>
+   <tbody>
+    <tr><td><b>真实数据源不稳定</b>：AKShare 依赖第三方网页接口，海外服务器访问可能慢或被限流</td><td><span class="tag r">高</span></td><td>答辩时无数据</td><td>默认 Mock；真实数据加 TTL 缓存；失败自动回退并标注；Render 选新加坡区</td></tr>
+    <tr><td><b>免费实例休眠</b>：Render 免费 Web 服务 15 分钟无流量即休眠，唤醒约 1 分钟</td><td><span class="tag r">高</span></td><td>首屏等待</td><td>Waking 状态页；答辩前手动访问一次；不要用定时 ping 绕过平台规则</td></tr>
+    <tr><td><b>CORS 报错</b></td><td><span class="tag">中</span></td><td>违反"通信无报错"底线</td><td>白名单读环境变量；本地用 Vite 代理；部署后回填域名</td></tr>
+    <tr><td><b>AI 生成过时 API</b>（图表 v4 写法、Pydantic v1）</td><td><span class="tag">中</span></td><td>编译或运行失败</td><td>提示词钉死版本；<code>package.json</code> 与 <code>requirements.txt</code> 锁版本</td></tr>
+    <tr><td><b>合规与误导</b></td><td><span class="tag">中</span></td><td>被理解为荐股</td><td>无买卖建议措辞；页脚风险提示；Mock 显著标注；晴雨卡只给概率与把握程度</td></tr>
+    <tr><td><b>开源许可</b>：Lightweight Charts 要求注明 TradingView</td><td><span class="tag g">低</span></td><td>许可违规</td><td>页脚与 /about 放署名与链接</td></tr>
+    <tr><td><b>传媒数据授权</b>：猫眼、灯塔、云合为商业数据；海报剧照有版权</td><td><span class="tag">中</span></td><td>展示违规</td><td>课程阶段用官方公开数字人工整理并注明来源；海报用官方物料或纯色占位</td></tr>
+    <tr><td><b>作品与公司关系误标</b>：联合出品、发行、主投角色不同</td><td><span class="tag">中</span></td><td>误导用户</td><td>以公告、备案为准并显示角色；未核实的关系不展示</td></tr>
+    <tr><td><b>时间不足</b></td><td><span class="tag">中</span></td><td>无法交付</td><td>M0–M4 + M6 即满足底线；M5、M7、M8 可砍；最差方案保留 FastAPI + 单页 HTML</td></tr>
+   </tbody>
+  </table>
+  </div>
+
+  <h3>路线图</h3>
+  <div class="g4" style="margin-top:24px">
+   <div class="tile"><h4>v0.1 · 本期</h4><p>主链路 + Mock + 四种状态 + 部署；行业与事件字段预留；可选 M8 传媒频道 Lite。对应 x<sup>ts</sup> 的展示管道。</p></div>
+   <div class="tile"><h4>v0.2 · 传媒深化</h4><p>AKShare 真实数据、自选；内容管线卡与作品卡；传媒术语解释。开始积累文本模态 x<sup>txt</sup> 与海报 x<sup>img</sup>。</p></div>
+   <div class="tile"><h4>v0.3 · 情境条</h4><p>行情头下方展示 c：市场状态、板块规则、档期与政策窗口、用户画像；票房 / 播放 × 股价双轴图。</p></div>
+   <div class="tile"><h4>v1.0 · 晴雨卡</h4><p>接入课程模型：方向概率、收益区间、风险等级、把握程度；传媒股增加事件窗口分布与出品关系图。</p></div>
+  </div>
+ </div>
+</section>
+
+<!-- ============ SOURCES ============ -->
+<section class="band alt" id="sources">
+ <div class="wrap">
+  <h2 style="font-size:clamp(26px,3vw,36px)">来源</h2>
+  <div class="g2 small" style="margin-top:20px">
+   <ul class="clean">
+    <li><a href="https://apps.apple.com/app/id423525686">东方财富 App Store 说明（妙想 AI、股吧、主力资金流）</a></li>
+    <li><a href="https://apps.apple.com/cn/app/%E4%B8%9C%E6%96%B9%E8%B4%A2%E5%AF%8C%E9%A2%86%E5%85%88%E7%89%88-%E8%B4%A2%E7%BB%8F%E8%B5%84%E8%AE%AF-%E8%82%A1%E7%A5%A8%E5%BC%80%E6%88%B7/id530425820?uo=2">东方财富领先版 App Store 说明与用户评论</a></li>
+    <li><a href="https://apps.apple.com/cn/app/id1222204519">同花顺问财 App Store 说明</a></li>
+    <li><a href="https://www.sfccn.com/2026/3-29/4MMDE1MjBfMjEyMjg4MA.html">上海证券报：金融信息服务行业年报观察（2026-03）</a></li>
+    <li><a href="https://finance.sina.cn/2025-09-10/detail-infpytxh7783968.d.html?vt=4">新浪财经：炒股看盘软件对比（功能堆砌、社区质量）</a></li>
+    <li><a href="https://xueqiu.com/about/faq/4/0">雪球组合 FAQ</a> · <a href="https://www.toutiao.com/zixun/7554258939140081703/">财经平台资讯与社区对比</a> · <a href="https://v2ex.com/t/1180787">V2EX 雪球网页讨论</a></li>
+    <li><a href="https://apps.apple.com/app/id6752377955">富途牛牛 App Store 说明</a> · <a href="https://www.woshipm.com/pd/835159.html">人人都是产品经理：交易类产品资讯功能分析</a></li>
+    <li><a href="https://www.tradingview.com/features">TradingView Supercharts</a> · <a href="https://www.tradingview.com/pricing/">TradingView 定价与方案对比</a></li>
+   </ul>
+   <ul class="clean">
+    <li><a href="https://www.kiplinger.com/personal-finance/desktop-platform-active-trading-personalized-browser-based-robinhood-legend">Kiplinger：Robinhood Legend</a> · <a href="https://robinhood.com/us/en/newsroom/introducing-robinhood-legend-charts-on-mobile">Robinhood 新闻稿</a></li>
+    <li><a href="https://blog.google/products/search/new-google-finance-ai-deep-search/">Google：Google Finance AI 功能</a> · <a href="https://blog.google/products-and-platforms/products/search/ai-powered-google-finance-in-europe/">欧洲上线说明（关键时刻）</a></li>
+    <li><a href="https://www.g2.com/products/koyfin/reviews">Koyfin G2 评价</a> · <a href="https://www.getapp.com/finance-accounting-software/a/koyfin/">Koyfin GetApp</a></li>
+    <li><a href="https://www.apple.com/newsroom/2025/06/apple-introduces-a-delightful-and-elegant-new-software-design/">Apple Newsroom：Liquid Glass</a> · <a href="https://frontendmasters.com/blog/liquid-glass-on-the-web/">Frontend Masters：Liquid Glass on the Web</a></li>
+    <li><a href="https://dribbble.com/Mottsawce/collections/7456966-00-Telemetry">Dribbble：Watchlist Overview</a> · <a href="https://dribbble.com/yan-wu/collections/2696646-DE-Reference">Robinhood Dashboard Concept</a> · <a href="https://dribbble.com/Badich/collections/5538826-Forms-cards?page=2">Fintech Bento Grids</a></li>
+    <li><a href="https://tradingview.github.io/lightweight-charts/docs">Lightweight Charts 文档</a> · <a href="https://www.tradingview.com/free-charting-libraries/">TradingView 图表库许可对比</a></li>
+    <li><a href="https://vercel.com/docs/frameworks/backend/fastapi">Vercel：部署 FastAPI</a> · <a href="https://render.com/docs/free">Render：免费实例限制</a></li>
+    <li><a href="https://github.com/akfamily/akshare">AKShare</a>（<code>stock_zh_a_hist</code>）</li>
+   </ul>
+  </div>
+  <h4 style="margin-top:28px">版本2 · 传媒板块</h4>
+  <div class="g2 small" style="margin-top:8px">
+   <ul class="clean">
+    <li><a href="https://m.thepaper.cn/newsDetail_forward_30145648">澎湃：百亿哪吒背后的光线（2025-02-14）</a></li>
+    <li><a href="https://www.yicai.com/news/102475365.html">第一财经：光线传媒连涨 8 日后下跌（2025-02-17）</a></li>
+    <li><a href="https://news.qq.com/rain/a/20250827A05SUS00">IT之家：光线传媒 2025 半年报</a> · <a href="https://news.qq.com/rain/a/20250827A05Z7900">票房与净利对比</a></li>
+    <li><a href="https://m.thepaper.cn/newsDetail_forward_32492315">澎湃：光线传媒 2025 年度业绩预告（2026-01-30）</a></li>
+    <li><a href="https://pdf.dfcfw.com/pdf/H3_AP202511141781030622_1.pdf">银河证券传媒行业报告（申万传媒二级行业）</a></li>
+    <li><a href="https://data.eastmoney.com/report/info/AP202608051827679823.html">华龙证券：传媒行业策略（子板块估值，2026-08）</a></li>
+   </ul>
+   <ul class="clean">
+    <li><a href="https://m.gelonghui.com/p/7430296">格隆汇：传媒板块 11 月领涨（Wind 数据）</a> · <a href="https://www.cls.cn/detail/2528002">财联社：AI 短剧</a></li>
+    <li><a href="https://news.10jqka.com.cn/20261103/c681409077.shtml">同花顺财经：AI 传媒与三季度票房</a></li>
+    <li><a href="https://news.10jqka.com.cn/20261027/c681151756.shtml">同花顺财经：芒果超媒 2026 三季报</a> · <a href="https://www.news.cn/digital/20261030/bb84702122f0451587ed3b0d6ef2f3cc/c.html">新华网</a></li>
+    <li><a href="https://data.eastmoney.com/report/info/AP202610131830418463.html">云合数据：2026Q3 长剧集网播表现（指标定义）</a></li>
+    <li><a href="https://www.bbtnews.com.cn/2026/1030/609949.shtml">北京商报：广电总局 2026 年 10 月备案公示</a></li>
+    <li><a href="https://apps.apple.com/cn/app/1020547107">猫眼专业版 App Store 说明</a> · <a href="https://apps.apple.com/np/app/%E4%B8%AD%E5%9B%BD%E7%94%B5%E5%BD%B1%E7%A5%A8%E6%88%BF/id1308232904">中国电影票房（专资办）</a></li>
+   </ul>
+  </div>
+  <p class="xs muted" style="margin-top:28px">本文档与晴雨项目仅用于课程学习与交互设计研究，不构成任何投资建议。A 股交易规则以交易所最新发布为准。</p>
+ </div>
+</section>
+
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function rng(seed){let s=seed%2147483647;if(s<=0)s+=2147483646;return()=>(s=s*16807%2147483647)/2147483647}
+const f2=v=>v.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const sg=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(2);
+const bigY=v=>v>=1e12?(v/1e12).toFixed(2)+' 万亿':v>=1e8?(v/1e8).toFixed(1)+' 亿':(v/1e4).toFixed(1)+' 万';
+const bigH=v=>v>=1e4?(v/1e4).toFixed(2)+' 万手':Math.round(v)+' 手';
+
+/* ---------- mock data ---------- */
+const RAW=[
+ ['600519','贵州茅台','gzmt','主板',10,'食品饮料','白酒Ⅱ',1468.20,18440,20.8,0.25,[]],
+ ['000001','平安银行','payh','主板',10,'银行','股份制银行Ⅱ',11.82,2294,4.9,0.42,[]],
+ ['300750','宁德时代','ndsd','创业板',20,'电力设备','电池',251.36,11060,22.4,0.61,[]],
+ ['300251','光线传媒','gxcm','创业板',20,'传媒','影视院线',18.64,547,32.1,2.84,['动画电影','IP 运营']],
+ ['300413','芒果超媒','mgcm','创业板',20,'传媒','数字媒体',31.40,587,51.6,1.36,['长视频平台','AI 长剧']],
+ ['300133','华策影视','hcys','创业板',20,'传媒','影视院线',8.92,170,46.3,3.12,['剧集','AI 短剧']],
+ ['002739','万达电影','wddy','主板',10,'传媒','影视院线',11.35,247,38.7,1.58,['院线']],
+ ['600977','中国电影','zgdy','主板',10,'传媒','影视院线',13.08,244,61.2,0.94,['发行','院线']],
+ ['001330','博纳影业','bnyy','主板',10,'传媒','影视院线',6.42,88,null,2.47,['主旋律电影']],
+ ['002027','分众传媒','fzcm','主板',10,'传媒','广告营销',7.26,1048,21.5,0.71,['梯媒']],
+ ['002555','三七互娱','sqhy','主板',10,'传媒','游戏Ⅱ',19.85,438,15.9,1.12,['游戏出海']],
+ ['600373','中文传媒','zwcm','主板',10,'传媒','出版',12.67,172,11.8,0.53,['教材教辅']]];
+const S={};RAW.forEach(a=>{S[a[0]]={code:a[0],name:a[1],py:a[2],board:a[3],lim:a[4],l1:a[5],l2:a[6],px:a[7],cap:a[8],pe:a[9],tr:a[10],tags:a[11],media:a[5]==='传媒',ex:a[0][0]==='6'?'SH':'SZ'}});
+const STORY={'300251':[[196,222,.017],[226,240,-.013]],'300413':[[222,234,.012]]};
+const EV={
+ '300251':[[150,'《潮汐之城》备案公示'],[190,'《潮汐之城》定档'],[214,'《潮汐之城》上映'],[220,'累计票房破 10 亿'],[226,'股票交易异常波动公告'],[237,'三季报'],[250,'上线流媒体平台']],
+ '300413':[[196,'暑期综艺上新'],[222,'S+ 剧集开播'],[234,'剧集收官'],[237,'三季报']],
+ '300133':[[208,'年代剧开播'],[237,'三季报']],'002739':[[214,'档期开启'],[237,'三季报']]};
+const BAND={'300251':[214,224,'上映期（示例）'],'300413':[222,234,'播出期（示例）']};
+const PIPE={
+ '300251':[['在映','《潮汐之城》','动画电影 · 主投 + 发行'],['待映','《纸上山河》','真人电影 · 联合出品 · 定档 2027 春节档'],['储备','《小满》','剧集 · 出品 · 已备案']],
+ '300413':[['在播','《夏夜来信》','S+ 剧集 · 独播'],['待播','《后台》','季播综艺 · 自制'],['储备','《山海客》','AI 长剧 · 已备案']],
+ '300133':[['在播','《长街》','年代剧 · 主控出品'],['储备','《雾港》','中剧 · 已备案']]};
+function tradeDates(n){const out=[];let d=Date.UTC(2026,10,27);while(out.length<n){const w=new Date(d).getUTCDay();if(w&&w<6)out.unshift(new Date(d).toISOString().slice(0,10));d-=864e5}return out}
+const DATES=tradeDates(260),CACHE={};
+function bars(code){
+ if(CACHE[code])return CACHE[code];
+ const st=S[code],r=rng(+code+7919),n=260,vol=st.lim===20?.026:.016,lim=st.lim/100*.96,sty=STORY[code]||[];
+ let c=100;const b=[];
+ for(let i=0;i<n;i++){let dr=(r()-.5)*vol*1.8;for(const s of sty)if(i>=s[0]&&i<=s[1])dr+=s[2];dr=Math.max(-lim,Math.min(lim,dr));
+  const o=c*(1+(r()-.5)*vol*.5);c=c*(1+dr);b.push({o,h:Math.max(o,c)*(1+r()*vol*.4),l:Math.min(o,c)*(1-r()*vol*.4),c,v:.55+r()*.9+Math.abs(dr)*28})}
+ const k=st.px/b[n-1].c,vLast=st.cap*1e8/st.px*st.tr/100/100/b[n-1].v;
+ return CACHE[code]=b.map((x,i)=>({t:DATES[i],o:x.o*k,h:x.h*k,l:x.l*k,c:x.c*k,v:x.v*vLast}))}
+const chg=code=>{const b=bars(code),L=b[b.length-1],P=b[b.length-2];return(L.c/P.c-1)*100};
+function agg(b,k){const out=[];for(let e=b.length;e>0;e-=k){const g=b.slice(Math.max(0,e-k),e);out.unshift({t:g[g.length-1].t,o:g[0].o,c:g[g.length-1].c,h:Math.max(...g.map(x=>x.h)),l:Math.min(...g.map(x=>x.l)),v:g.reduce((a,x)=>a+x.v,0)})}return out}
+function series(code,p){const b=bars(code);if(p==='week')return{b:agg(b,5),ev:[],band:null};if(p==='month')return{b:agg(b,21),ev:[],band:null};
+ const off=b.length-120,ev=(EV[code]||[[237,'三季报']]).filter(e=>e[0]>=off).map(e=>[e[0]-off,e[1]]),bd=BAND[code];return{b:b.slice(off),ev,band:bd?[bd[0]-off,bd[1]-off,bd[2]]:null}}
+
+/* ---------- chart ---------- */
+const ROs=new Map();
+function chart(box,code,p){
+ const {b:bs,ev,band}=series(code,p),svg=$('svg',box),tip=$('.tip',box);let G=null;
+ const draw=()=>{const W=box.clientWidth,H=box.clientHeight;if(!W||!H)return;
+  const R=W<480?42:56,top=26,mainH=H*.7,vt=H*.76,vb=H-2,n=bs.length;let hi=-1e9,lo=1e9,vm=0;
+  for(const x of bs){hi=Math.max(hi,x.h);lo=Math.min(lo,x.l);vm=Math.max(vm,x.v)}
+  const pad=(hi-lo)*.06;hi+=pad;lo-=pad;const step=(W-R)/n,cw=Math.max(1,Math.min(16,step*.62)),y=v=>top+(hi-v)/(hi-lo)*(mainH-top),X=i=>i*step+step/2;
+  G={W,H,R,step,y,X,n};let s='';
+  if(band){const x1=X(band[0])-step/2,x2=X(band[1])+step/2;s+=`<rect x="${x1}" y="0" width="${x2-x1}" height="${vb}" fill="var(--blue)" opacity=".09"/>`;if(x2-x1>84)s+=`<text x="${x1+6}" y="13" font-size="11" fill="var(--blue)" style="stroke:none">${esc(band[2])}</text>`}
+  for(let i=0;i<4;i++){const v=lo+(hi-lo)*(i+.5)/4,yy=y(v);s+=`<line x1="0" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="var(--line)" opacity=".7"/><text x="${W-R+6}" y="${yy+4}" font-size="11" fill="var(--ink2)">${v.toFixed(v>100?0:2)}</text>`}
+  bs.forEach((x,i)=>{const up=x.c>=x.o,col=up?'var(--up)':'var(--down)',cx=X(i);s+=`<line x1="${cx}" x2="${cx}" y1="${y(x.h)}" y2="${y(x.l)}" stroke="${col}"/>`;
+   const t=y(Math.max(x.o,x.c)),bt=y(Math.min(x.o,x.c));s+=`<rect x="${cx-cw/2}" y="${t}" width="${cw}" height="${Math.max(1,bt-t)}" fill="${col}"/><rect x="${cx-cw/2}" y="${vb-x.v/vm*(vb-vt)}" width="${cw}" height="${x.v/vm*(vb-vt)}" fill="${col}" opacity=".32"/>`});
+  if(n>=20)[[5,'#ff9f0a'],[20,'var(--blue)']].forEach(([m,c])=>{let d='';bs.forEach((x,i)=>{if(i<m-1)return;let a=0;for(let j=i-m+1;j<=i;j++)a+=bs[j].c;d+=(d?'L':'M')+X(i).toFixed(1)+' '+y(a/m).toFixed(1)});s+=`<path d="${d}" fill="none" stroke="${c}" stroke-width="1.4"/>`});
+  const lc=bs[n-1].c,ly=y(lc);s+=`<line x1="0" x2="${W-R}" y1="${ly}" y2="${ly}" stroke="var(--ink2)" stroke-dasharray="3 3"/><rect x="${W-R+2}" y="${ly-9}" width="${R-4}" height="18" rx="4" fill="var(--ink)"/><text x="${W-R+6}" y="${ly+4}" font-size="11" font-weight="600" fill="var(--tile)" style="stroke:none">${lc.toFixed(lc>100?1:2)}</text>`;
+  ev.forEach((e,k)=>{const x=bs[e[0]];let yy=y(x.h)-13;if(yy<10)yy=y(x.l)+13;s+=`<circle cx="${X(e[0])}" cy="${yy}" r="8.5" fill="var(--blue)"/><text x="${X(e[0])}" y="${yy+3.6}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff" style="stroke:none">${k+1}</text>`});
+  svg.innerHTML=s+'<g class="xh"></g>'};
+ const hide=()=>{tip.style.display='none';const g=$('.xh',svg);if(g)g.innerHTML=''};
+ const move=e=>{if(!G)return;const rc=svg.getBoundingClientRect(),x=e.clientX-rc.left,i=Math.floor(x/G.step);if(i<0||i>=G.n||x>G.W-G.R){hide();return}
+  const v=bs[i],pv=i?bs[i-1].c:v.o,ch=(v.c/pv-1)*100,es=ev.filter(z=>z[0]===i);
+  $('.xh',svg).innerHTML=`<line x1="${G.X(i)}" x2="${G.X(i)}" y1="0" y2="${G.H}" stroke="var(--ink2)" stroke-dasharray="3 3"/><line x1="0" x2="${G.W-G.R}" y1="${G.y(v.c)}" y2="${G.y(v.c)}" stroke="var(--ink2)" stroke-dasharray="3 3"/>`;
+  tip.innerHTML=`<b>${v.t}</b><br>开 ${f2(v.o)}　高 ${f2(v.h)}<br>低 ${f2(v.l)}　收 ${f2(v.c)}<br><span class="${ch>=0?'up':'down'}">${sg(ch)}%</span>`+es.map(z=>`<br><span style="color:var(--blue)">● ${esc(z[1])}（示例）</span>`).join('');
+  tip.style.display='block';const tw=tip.offsetWidth;let left=G.X(i)+14;if(left+tw>G.W-4)left=G.X(i)-tw-14;tip.style.left=Math.max(0,left)+'px';tip.style.top='6px'};
+ svg.onpointermove=move;svg.onpointerdown=move;svg.onpointerleave=hide;
+ draw();const old=ROs.get(box);if(old)old.disconnect();const ro=new ResizeObserver(draw);ro.observe(box);ROs.set(box,ro);
+ const lg=box.parentElement.querySelector('.evl');if(lg)lg.innerHTML=ev.map((e,k)=>`<span><b>${k+1}</b>${esc(e[1])}</span>`).join('')+(ev.length?'<span>· 虚构示例</span>':'');
+}
+function spark(svg,seed,up){const r=rng(seed);const pts=[];let v=50;for(let i=0;i<40;i++){v+=(r()-.5+(up?.06:-.06))*6;pts.push(v)}
+ const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const mn=Math.min(...pts),mx=Math.max(...pts);const d='M'+pts.map((p,i)=>(i/39*W).toFixed(1)+' '+(2+(mx-p)/(mx-mn||1)*(H-4)).toFixed(1)).join('L');const col=up?'var(--up)':'var(--down)';
+  svg.innerHTML=`<path d="${d}L${W} ${H}L0 ${H}Z" fill="${col}" opacity=".1"/><path d="${d}" fill="none" stroke="${col}" stroke-width="1.5"/>`};
+ draw();const ro=new ResizeObserver(draw);ro.observe(svg);ROs.set(svg,ro)}
+
+/* ---------- templates ---------- */
+const cls=v=>v>0?'up':v<0?'down':'';
+function detailHTML(code,opt){
+ const st=S[code],b=bars(code),L=b[b.length-1],P=b[b.length-2],ch=L.c-P.c,pct=ch/P.c*100,vol=st.cap*1e8/st.px*st.tr/100/100;
+ const stats=[['今开',f2(L.o)],['昨收',f2(P.c)],['最高',f2(L.h),'up'],['最低',f2(L.l),'down'],['成交量',bigH(vol)],['成交额',bigY(vol*100*(L.o+L.c)/2)],['换手率',st.tr.toFixed(2)+'%'],['振幅',((L.h-L.l)/P.c*100).toFixed(2)+'%'],['市盈率 TTM',st.pe==null?'亏损':st.pe.toFixed(1)],['总市值',bigY(st.cap*1e8)]];
+ const tags=[`涨跌幅限制 ±${st.lim}%`,'T+1',`申万 ${st.l1} / ${st.l2}`,...st.tags].map(t=>`<span class="tag">${esc(t)}</span>`).join('')+'<span class="tag mk">模拟数据</span>';
+ const top=opt.hero?'':`<div class="dtop"><button type="button" class="bk" data-back>‹ 返回</button><span>市场 / ${esc(st.l1)} / ${esc(st.l2)}</span><button type="button" class="star" data-star="${code}" aria-pressed="${P_.watch.has(code)}">${P_.watch.has(code)?'★ 已自选':'☆ 加入自选'}</button></div>`;
+ const pipe=PIPE[code]||(st.media?[['储备','《示例作品》','详见公司公告与备案']]:null);
+ const lower=st.media?`<div class="mrow"><div class="card pipe"><h4 style="font-size:14px;margin-bottom:4px">内容管线 <span class="muted xs" style="font-weight:400">· 虚构示例，v0.2</span></h4>${pipe.map(p=>`<div><span class="tag ${p[0].startsWith('在')?'r':p[0].startsWith('待')?'b':''} st">${esc(p[0])}</span><b>${esc(p[1])}</b><span class="muted xs">${esc(p[2])}</span></div>`).join('')}</div>
+  <div class="card small"><h4 style="font-size:14px;margin-bottom:6px">票房 ≠ 收入</h4><p class="muted xs" style="margin:0">影院、发行方、税费和专项资金分走之后，出品方按投资比例分配剩余部分，还要扣除制作成本与减值。单部作品的票房数字不能直接当作公司收入来读。</p></div></div>`
+  :`<div class="srow"><div class="card news" style="grid-column:span 2"><h4 style="font-size:14px;margin-bottom:4px">相关资讯与公告</h4><div><time>11-27</time><span>收盘行情点评（示例）</span></div><div><time>10-28</time><span>2026 年第三季度报告（示例）</span></div><div><time>10-15</time><span>投资者关系活动记录表（示例）</span></div></div><div class="card small"><h4 style="font-size:14px;margin-bottom:6px">数据说明</h4><p class="muted xs" style="margin:0">K 线前复权；成交量单位为手（100 股）。行情为模拟数据，非真实报价。</p></div></div>`;
+ return `${top}<div class="shead"><div><div class="nm">${esc(st.name)}</div><div class="xs muted">${st.ex}${code} · ${esc(st.board)} · ${esc(st.l2)}</div></div><div class="px num ${cls(ch)}">${f2(L.c)}</div><div class="chg num ${cls(ch)}">${sg(ch)}　${sg(pct)}%</div><div class="xs muted" style="margin-left:auto">收盘 · 11-27 15:00 · 模拟</div></div>
+ <div class="ctx">${tags}</div>
+ <div class="sbody"><div class="card"><div class="ctool"><div class="seg" role="group" aria-label="周期"><button type="button" data-p="day" aria-pressed="true">日 K</button><button type="button" data-p="week" aria-pressed="false">周 K</button><button type="button" data-p="month" aria-pressed="false">月 K</button></div><div class="legend"><span><b style="color:#ff9f0a">━</b> MA5</span><span><b style="color:var(--blue)">━</b> MA20</span><span>前复权</span></div></div>
+  <div class="chartbox" data-code="${code}"><svg aria-label="${esc(st.name)} K 线图"></svg><div class="tip"></div></div><div class="evl"></div></div>
+  <div class="card"><div class="stats">${stats.map(s=>`<div><span>${s[0]}</span><b class="${s[2]||''}">${s[1]}</b></div>`).join('')}</div>
+  <div class="yc"><b>晴雨卡</b> <span class="muted">· v1.0 预留位</span><div class="bar" aria-hidden="true"><i style="width:44%;background:var(--up)"></i><i style="width:32%;background:var(--ink2);opacity:.35"></i><i style="width:24%;background:var(--down)"></i></div><span class="muted">示意：未来 5 日跑赢沪深 300 的概率 · 把握程度</span></div></div></div>
+ ${lower}<div class="mockflag">行情为模拟数据；作品、事件为虚构示例</div>`}
+function mountDetail(root,code){root.querySelector('.chartbox')&&chart(root.querySelector('.chartbox'),code,'day')}
+const HOT=['300251','300413','300750','002739','002555','000001'];
+const IDX=[['上证指数','3,412.56','+0.42%',1],['深证成指','10,986.21','−0.18%',0],['创业板指','2,231.07','+0.77%',1],['沪深 300','4,028.33','+0.25%',1]];
+const row=c=>{const p=chg(c),L=bars(c).at(-1).c;return `<button type="button" class="rowbtn" data-code="${c}"><span>${esc(S[c].name)} <span class="muted">${c}</span></span><b class="${cls(p)}">${f2(L)} ${sg(p)}%</b></button>`};
+const heatBg=p=>`color-mix(in srgb,${p>=0?'var(--up)':'var(--down)'} ${Math.min(92,28+Math.abs(p)*18).toFixed(0)}%,#1c1c1e)`;
+function homeHTML(){const media=Object.values(S).filter(s=>s.media);
+ return `<div class="hm-hero"><b>今天，看清一只股票。</b><span class="muted small">输入代码、名称或拼音首字母</span><div class="srch"><input class="sin" id="homeq" type="text" autocomplete="off" placeholder="300251 / 光线传媒 / gxcm" aria-label="搜索股票"><div class="sugg" hidden></div></div></div>
+ <div class="bento">${IDX.map((d,i)=>`<div class="card idx"><span class="muted">${d[0]}</span><b>${d[1]}</b><span class="${d[3]?'up':'down'}">${d[2]}</span><div class="spark"><svg data-sp="${i}" data-up="${d[3]}"></svg></div></div>`).join('')}</div>
+ <div class="bento" style="padding-top:0"><div class="card span2"><h4 style="font-size:14px;margin-bottom:2px">我的自选</h4>${P_.watch.size?[...P_.watch].map(row).join(''):'<p class="muted small">还没有自选。在个股页点"加入自选"。</p>'}</div>
+  <div class="card span2"><h4 style="font-size:14px;margin-bottom:2px">热门</h4>${HOT.map(row).join('')}</div>
+  <div class="span4"><button type="button" class="mtile" data-go="sector"><div><h4>传媒频道 · 放映厅</h4><p>影视院线、数字媒体、游戏、广告营销、出版：作品、档期和股价放在同一张图上。</p><span class="go">进入频道 ›</span></div><div class="minih" aria-hidden="true">${media.map(s=>`<i style="background:${heatBg(chg(s.code))}"></i>`).join('')}</div></button></div></div>
+ <div class="mockflag" style="padding-bottom:14px">指数与行情均为模拟数据</div>`}
+const L2=['全部','影视院线','数字媒体','游戏Ⅱ','广告营销','出版','电视广播Ⅱ'];
+const WIN=[['元旦档','12-30','01-03'],['春节档','02-05','02-12'],['清明档','04-03','04-06'],['五一档','05-01','05-05'],['暑期档','06-01','08-31'],['国庆档','10-01','10-07'],['贺岁档','11-15','12-31']];
+const doy=s=>{const[m,d]=s.split('-').map(Number);return(Date.UTC(2026,m-1,d)-Date.UTC(2026,0,1))/864e5};
+function sectorHTML(){const all=Object.values(S).filter(s=>s.media),f=P_.filter,list=f==='全部'?all:all.filter(s=>s.l2===f);
+ const avg=all.reduce((a,s)=>a+chg(s.code),0)/all.length,now=doy('11-28');
+ const blocks=WIN.map((w,i)=>{let a=doy(w[1]),b=doy(w[2]);if(a>b)a=0;const long=b-a>20;return `<div class="blk" style="left:${(a/365*100).toFixed(2)}%;width:max(10px,${((b-a+1)/365*100).toFixed(2)}%);top:${long?22:46}px;background:${a<=now&&now<=b?'#2997ff':'#3a3a3e'}" title="${w[0]}">${long?w[0]:''}</div>`}).join('');
+ return `<div class="theaterv"><div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 24px"><div><h3 style="margin:0;font-size:clamp(28px,5cqi,40px)">传媒</h3><span class="muted small">申万一级行业 · 示例成分 ${all.length} 只 · 放映厅主题</span></div><div style="margin-left:auto;text-align:right"><span class="muted xs">成分等权平均涨跌（模拟）</span><div class="num ${cls(avg)}" style="font-size:28px;font-weight:700">${sg(avg)}%</div></div></div>
+ <div class="chips" role="group" aria-label="二级行业">${L2.map(l=>`<button type="button" class="chip" data-f="${l}" aria-pressed="${l===f}">${l}</button>`).join('')}</div>
+ ${list.length?`<div class="heat">${list.sort((a,b)=>chg(b.code)-chg(a.code)).map(s=>{const p=chg(s.code);return `<button type="button" data-code="${s.code}" style="background:${heatBg(p)}"><span><b style="font-size:15px;display:block">${esc(s.name)}</b><small>${s.code} · ${esc(s.l2)}</small></span><b>${sg(p)}%</b></button>`}).join('')}</div>`
+ :`<div class="tile" style="text-align:center;padding:36px"><h4>示例数据暂未覆盖「${esc(f)}」</h4><p>真实版本会从申万行业成分接口读取，这里如实告诉你为什么是空的。</p></div>`}
+ <h4 style="margin-top:26px">档期日历 · 2026</h4><div class="cal"><div class="ax">${'1234567890'.split('').concat(['11','12']).map((m,i)=>`<span>${i+1} 月</span>`).join('')}</div>${blocks}<div class="now" style="left:${(now/365*100).toFixed(2)}%"><span>今天</span></div></div>
+ <p class="xs muted" style="margin:8px 0 0">${WIN.map(w=>`${w[0]} ${w[1]}–${w[2]}`).join(' · ')}（档期边界为行业惯例的近似值；春节档每年随农历变动）。当前处于<b style="color:#2997ff">贺岁档</b>。</p>
+ <h4 style="margin-top:24px">术语速查（来自 media-glossary.md）</h4><div class="gl"><div><b>定档</b>片方公布上映日期，常伴随股价异动</div><div><b>分账</b>票房在影院、发行、片方之间的分配</div><div><b>集均 V30</b>每集上线 30 天累计有效播放的平均值</div><div><b>版号</b>游戏上线运营需取得的出版许可</div></div></div>`}
+const skel=()=>`<div style="padding:24px;display:grid;gap:14px"><div class="sk" style="height:16px;width:28%"></div><div class="sk" style="height:46px;width:46%"></div><div style="display:grid;grid-template-columns:2fr 1fr;gap:16px"><div class="sk" style="height:260px"></div><div class="sk" style="height:260px"></div></div></div>`;
+const nfHTML=c=>`<div class="stv"><div class="in"><h4>没有找到「${esc(c)}」</h4><p class="muted">接口返回 404：这个代码不在演示覆盖范围。不代表这只股票不存在。</p><p>试试 ${['300251','300413','600519'].map(x=>`<button type="button" class="bk" data-code="${x}">${x} ${esc(S[x].name)}</button>`).join(' · ')}</p></div></div>`;
+const errHTML=()=>`<div class="stv"><div class="in"><h4>行情数据暂时无法获取</h4><p class="muted">后端返回 502。没有显示旧数据，也没有改用本地演示数据。把"网络"切回正常后重试。</p><button type="button" class="btn" data-retry>重试</button></div></div>`;
+const wakeHTML=()=>`<div class="stv"><div class="in"><h4>正在唤醒服务…</h4><div class="prog"><i id="wk"></i></div><p class="muted small">免费服务器空闲 15 分钟后会休眠，首次访问需要等待（真实约 30–60 秒，原型压缩为 3 秒）。完成后自动显示。</p></div></div>`;
+
+/* ---------- prototype controller ---------- */
+const P_={dev:'desktop',net:'ok',col:'red',awake:false,stack:[],route:{v:'home'},watch:new Set(['300251','300413','600519']),seq:0,filter:'全部',timers:[]};
+const view=$('#pview'),papp=$('#papp'),pin=$('#pin');
+function cleanup(){for(const [el,ro] of ROs)if(!el.isConnected){ro.disconnect();ROs.delete(el)}}
+function render(html,after){view.innerHTML=html;cleanup();if(after)after();pin.scrollTop=0}
+function setUrl(r){$('#purl').textContent='qingyu.vercel.app'+(r.v==='stock'?'/s/'+r.c:r.v==='sector'?'/sector/media':'')}
+function later(fn,ms){P_.timers.push(setTimeout(fn,ms))}
+function nav(r,push=true){if(push)P_.stack.push(P_.route);P_.route=r;setUrl(r);load(r)}
+function load(r){const my=++P_.seq;P_.timers.forEach(clearTimeout);P_.timers=[];
+ if(r.v==='home'){render(homeHTML(),()=>{$$('[data-sp]',view).forEach(s=>spark(s,(+s.dataset.sp+3)*977,s.dataset.up==='1'));bindSearch($('#homeq'))});return}
+ render(skel());
+ const done=()=>{if(my!==P_.seq)return;if(P_.net==='err'){render(errHTML());return}
+  if(r.v==='stock'){if(!S[r.c]){render(nfHTML(r.c));return}render(detailHTML(r.c,{}),()=>mountDetail(view,r.c))}else render(sectorHTML())};
+ if(P_.net==='cold'&&!P_.awake){later(()=>{if(my!==P_.seq)return;render(wakeHTML());let t=0;const tick=()=>{if(my!==P_.seq)return;t+=10;const w=$('#wk');if(w)w.style.width=t+'%';if(t<100)later(tick,300);else{P_.awake=true;done()}};later(tick,60)},900)}
+ else later(done,P_.net==='err'?700:450)}
+function setSeg(attr,val){$$(`[data-${attr}]`).forEach(b=>{if(b.closest('.ptools'))b.setAttribute('aria-pressed',b.dataset[attr]===val)})}
+function bindSearch(inp){if(!inp)return;const box=inp.nextElementSibling;let items=[],act=-1;
+ const hl=(t,q)=>{const i=t.toLowerCase().indexOf(q);return i<0?esc(t):esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+q.length))+'</mark>'+esc(t.slice(i+q.length))};
+ const close=()=>{box.hidden=true;act=-1};
+ const show=()=>{const raw=inp.value.trim(),q=raw.toLowerCase();if(!q){close();return}
+  items=Object.values(S).filter(s=>s.code.startsWith(q)||s.name.includes(raw)||s.py.startsWith(q)).slice(0,8);
+  box.innerHTML=items.length?items.map((s,i)=>`<button type="button" data-pick="${s.code}" class="${i===act?'on':''}"><span>${hl(s.name,raw)} <span class="muted">${hl(s.code,q)}</span> <span class="muted xs">${hl(s.py,q)}</span></span><span class="muted xs">${esc(s.l2)}</span></button>`).join('')
+   :`<div class="hint">${/^\d{6}$/.test(q)?'按回车查询 '+esc(q):'没有匹配。请输入 6 位代码、名称或拼音首字母'}</div>`;box.hidden=false};
+ const go=c=>{close();inp.value='';inp.blur();nav({v:'stock',c})};
+ inp.addEventListener('input',()=>{act=-1;show()});
+ inp.addEventListener('keydown',e=>{if(e.key==='ArrowDown'&&items.length){act=Math.min(items.length-1,act+1);show();e.preventDefault()}
+  else if(e.key==='ArrowUp'&&items.length){act=Math.max(0,act-1);show();e.preventDefault()}
+  else if(e.key==='Escape'){close()}
+  else if(e.key==='Enter'){e.preventDefault();const q=inp.value.trim();if(act>=0&&items[act])go(items[act].code);else if(/^\d{6}$/.test(q))go(q);else if(q&&items.length)go(items[0].code);else show()}});
+ box.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-pick]');if(b){e.preventDefault();go(b.dataset.pick)}});
+ inp.addEventListener('blur',()=>setTimeout(close,150))}
+bindSearch($('#navq'));
+function onPeriod(root,btn){const card=btn.closest('.card'),box=$('.chartbox',card);$$('[data-p]',card).forEach(b=>b.setAttribute('aria-pressed',b===btn));chart(box,box.dataset.code,btn.dataset.p)}
+papp.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.go)nav({v:t.dataset.go==='sector'?'sector':'home'});
+ else if(t.dataset.code)nav({v:'stock',c:t.dataset.code});
+ else if(t.dataset.p)onPeriod(view,t);
+ else if('back' in t.dataset){const r=P_.stack.pop()||{v:'home'};P_.route=r;setUrl(r);load(r)}
+ else if(t.dataset.star){const c=t.dataset.star;P_.watch.has(c)?P_.watch.delete(c):P_.watch.add(c);const on=P_.watch.has(c);t.setAttribute('aria-pressed',on);t.textContent=on?'★ 已自选':'☆ 加入自选'}
+ else if('retry' in t.dataset)load(P_.route);
+ else if(t.dataset.f){P_.filter=t.dataset.f;render(sectorHTML())}});
+papp.addEventListener('keydown',e=>{if(e.key==='/'&&e.target.tagName!=='INPUT'){e.preventDefault();$('#navq').focus()}});
+$$('.ptools [data-dev]').forEach(b=>b.addEventListener('click',()=>{P_.dev=b.dataset.dev;$('#pframe').dataset.device=P_.dev;setSeg('dev',P_.dev)}));
+const setNet=v=>{P_.net=v;if(v==='cold')P_.awake=false;setSeg('net',v)};
+$$('.ptools [data-net]').forEach(b=>b.addEventListener('click',()=>setNet(b.dataset.net)));
+$$('.ptools [data-col]').forEach(b=>b.addEventListener('click',()=>{P_.col=b.dataset.col;papp.classList.toggle('greenup',P_.col==='green');setSeg('col',P_.col);const box=$('.chartbox',view);if(box){const pb=$('[data-p][aria-pressed=true]',view);chart(box,box.dataset.code,pb?pb.dataset.p:'day')}}));
+$('#preset').addEventListener('click',()=>{P_.stack=[];P_.filter='全部';P_.watch=new Set(['300251','300413','600519']);setNet('ok');P_.awake=false;P_.col='red';papp.classList.remove('greenup');setSeg('col','red');P_.dev='desktop';$('#pframe').dataset.device='desktop';setSeg('dev','desktop');P_.route={v:'home'};setUrl(P_.route);load(P_.route)});
+$$('[data-try]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.try;
+ if(k==='open')nav({v:'stock',c:'300251'});else if(k==='sector')nav({v:'sector'});else if(k==='nf')nav({v:'stock',c:'999999'});
+ else if(k==='cold'){setNet('cold');nav({v:'stock',c:'600519'})}else if(k==='err'){setNet('err');nav({v:'stock',c:'300750'})}
+ else if(k==='py'){const q=$('#navq');q.value='mgcm';q.focus();q.dispatchEvent(new Event('input'))}}));
+setUrl(P_.route);load(P_.route);
+
+/* ---------- hero ---------- */
+const hv=$('#heroView');hv.innerHTML=detailHTML('300251',{hero:true});mountDetail(hv,'300251');
+hv.addEventListener('click',e=>{const t=e.target.closest('[data-p]');if(t)onPeriod(hv,t)});
+
+/* ---------- v1 features: swatches, maps, copy, checklist, nav ---------- */
+const sw=[['墨色 ink','#1d1d1f','#f5f5f7','正文、标题'],['次要 ink2','#6e6e73','#a1a1a6','标签、单位'],['底色 bg2','#f5f5f7','#101012','交替色带、卡片'],['操作蓝','#0071e3','#2997ff','链接、按钮、焦点'],['上涨（A 股红）','#e0352b','#ff453a','价格上涨、阳线'],['下跌（A 股绿）','#11804a','#30d158','价格下跌、阴线'],['放映厅底色','#000000','#000000','传媒频道背景'],['放映厅卡片','#161618','#161618','传媒频道卡片']];
+$('#swatches').innerHTML=sw.map(s=>`<div><div style="display:flex;height:44px;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px var(--line)"><i style="flex:1;background:${s[1]}"></i><i style="flex:1;background:${s[2]}"></i></div><div class="xs" style="margin-top:6px"><b style="font-weight:600">${s[0]}</b><br><span class="muted tn">${s[1]} / ${s[2]}</span><br><span class="muted">${s[3]}</span></div></div>`).join('');
+const maps={
+ A:{x:'交互体验（易用 + 美观）→',y:'行情数据专业度 →',q:[['专业但难用',.2,9.7,'start'],['好用但浅',9.8,.4,'end']],
+  p:[['东方财富',4.0,8.3,'r'],['同花顺',3.3,9.1,'r'],['雪球',6.0,5.2,'r'],['富途牛牛',7.0,7.4,'r'],['TradingView',7.8,9.4,'l'],['Robinhood Legend',8.6,6.6,'l'],['Google Finance',8.2,4.2,'l'],['Koyfin',6.3,8.4,'r']],me:[9.0,3.2],to:[9.3,5.6]},
+ B:{x:'← 工具属性　　　社区 / 内容属性 →',y:'新手友好度 →',q:[['新手友好的工具',.2,9.7,'start'],['社区驱动、门槛较高',9.8,.4,'end']],
+  p:[['东方财富',6.6,4.0,'r'],['同花顺',3.0,4.7,'r'],['雪球',8.8,5.6,'l'],['富途牛牛',6.4,6.6,'r'],['TradingView',4.8,3.0,'r'],['Robinhood Legend',2.2,7.0,'r'],['Google Finance',3.4,8.2,'r'],['Koyfin',1.3,3.5,'r']],me:[1.2,8.8],to:[2.8,9.4]}};
+let cur='A';const ms=$('#posMap');
+function drawMap(){const m=maps[cur],W=ms.clientWidth,H=ms.clientHeight;if(!W)return;
+ const L=W<520?28:44,B=40,T=14,Rr=12,pw=W-L-Rr,ph=H-T-B,X=v=>L+v/10*pw,Y=v=>T+(10-v)/10*ph,fs=W<520?11:13;
+ let g=`<rect x="${L}" y="${T}" width="${pw}" height="${ph}" fill="none" stroke="var(--line)"/><line x1="${X(5)}" x2="${X(5)}" y1="${T}" y2="${T+ph}" stroke="var(--line)" stroke-dasharray="4 4"/><line x1="${L}" x2="${L+pw}" y1="${Y(5)}" y2="${Y(5)}" stroke="var(--line)" stroke-dasharray="4 4"/>`;
+ g+=`<text x="${L+pw/2}" y="${H-10}" text-anchor="middle" font-size="${fs}" fill="var(--ink2)">${m.x}</text><text transform="translate(${L-14},${T+ph/2}) rotate(-90)" text-anchor="middle" font-size="${fs}" fill="var(--ink2)">${m.y}</text>`;
+ m.q.forEach(q=>{g+=`<text x="${X(q[1])}" y="${Y(q[2])+4}" text-anchor="${q[3]}" font-size="12" fill="var(--ink2)" opacity=".8">${q[0]}</text>`});
+ m.p.forEach(p=>{const x=X(p[1]),y=Y(p[2]),r=p[3]==='r';g+=`<circle cx="${x}" cy="${y}" r="6.5" fill="var(--ink2)" opacity=".75"/><text x="${x+(r?11:-11)}" y="${y+4.5}" text-anchor="${r?'start':'end'}" font-size="${fs}" fill="var(--ink)">${p[0]}</text>`});
+ const a=[X(m.me[0]),Y(m.me[1])],b=[X(m.to[0]),Y(m.to[1])],ang=Math.atan2(b[1]-a[1],b[0]-a[0]),bx=b[0]-Math.cos(ang)*11,by=b[1]-Math.sin(ang)*11;
+ g+=`<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--blue)"/></marker></defs><line x1="${a[0]}" y1="${a[1]}" x2="${bx}" y2="${by}" stroke="var(--blue)" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#ah)"/><circle cx="${b[0]}" cy="${b[1]}" r="7" fill="none" stroke="var(--blue)" stroke-width="2"/><circle cx="${a[0]}" cy="${a[1]}" r="9" fill="var(--blue)"/>`;
+ const side=cur==='A'?'end':'start',off=cur==='A'?-14:14;
+ g+=`<text x="${a[0]+off}" y="${a[1]+5}" text-anchor="${side}" font-size="${fs}" font-weight="700" fill="var(--blue)">晴雨 MVP</text><text x="${b[0]+off}" y="${b[1]+5}" text-anchor="${side}" font-size="${fs}" font-weight="600" fill="var(--blue)">晴雨 v1.0</text>`;
+ ms.innerHTML=g}
+drawMap();const roM=new ResizeObserver(drawMap);roM.observe(ms);
+[['#mapA','A'],['#mapB','B']].forEach(([id,k])=>$(id).addEventListener('click',()=>{cur=k;$('#mapA').setAttribute('aria-pressed',k==='A');$('#mapB').setAttribute('aria-pressed',k==='B');drawMap()}));
+$$('[data-copy]').forEach(b=>b.addEventListener('click',()=>{const t=document.getElementById(b.dataset.copy).textContent;
+ navigator.clipboard.writeText(t).then(()=>{b.textContent='已复制';setTimeout(()=>b.textContent='复制',1500)}).catch(()=>{b.textContent='请手动选择';setTimeout(()=>b.textContent='复制',1800)})}));
+const ck=[['仓库',['README：简介、在线地址、截图、本地启动、接口说明、技术栈、免责声明','frontend/.env.example 与 backend/.env.example 齐全，无密钥提交','按里程碑提交（≥ 8 次 commit），信息清楚','docs/ 下有 PRD、api-contract.md、media-glossary.md','LICENSE（MIT）与 Lightweight Charts 署名']],
+ ['本地运行',['后端一条命令启动：uvicorn app.main:app --reload','前端一条命令启动：npm run dev','pytest 全部通过','npm run build 无错误','/docs 可在浏览器调用全部接口']],
+ ['线上',['前端 Vercel 地址可直接打开','后端 /api/health 返回 ok','600519、000001、300750、300251 可查','刷新 /s/300251 不 404','浏览器控制台零报错','手机 4G 网络下打开正常']],
+ ['传媒铺垫（加分）',['stocks.json 含申万一 / 二级与题材字段','K 线接口返回 events，图上编号与图例一致','首页可进入传媒频道，空筛选有说明','作品与事件均标注"示例"或来源']],
+ ['提交',['GitHub 仓库链接','在线访问链接','可选：60 秒演示录屏或 GIF（放入 README）']]];
+let saved={};try{saved=JSON.parse(localStorage.getItem('qy2-ck')||'{}')}catch(e){}
+$('#checklist').innerHTML=ck.map((g,gi)=>`<div class="tile"><h4>${g[0]}</h4>${g[1].map((t,i)=>{const id=`ck${gi}_${i}`;return `<label for="${id}" style="display:flex;gap:10px;align-items:flex-start;padding:7px 0;font-size:15px;cursor:pointer;border-bottom:1px solid var(--line)"><input type="checkbox" id="${id}" ${saved[id]?'checked':''} style="width:18px;height:18px;margin-top:3px;accent-color:var(--blue);flex:none"><span>${t}</span></label>`}).join('')}</div>`).join('');
+$('#checklist').addEventListener('change',e=>{if(e.target.type!=='checkbox')return;saved[e.target.id]=e.target.checked;try{localStorage.setItem('qy2-ck',JSON.stringify(saved))}catch(err){}});
+const links=[...document.querySelectorAll('#navl a')];
+const io=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting)links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+en.target.id))})},{rootMargin:'-45% 0px -50% 0px'});
+document.querySelectorAll('section[id],h3[id]').forEach(s=>io.observe(s));
+}
+</script>
+</body>
+</html>

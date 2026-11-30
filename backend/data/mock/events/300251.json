@@ -1,0 +1,51 @@
+[
+ {
+  "date": "2026-06-18",
+  "type": "filing",
+  "title": "《潮汐之城》备案公示",
+  "source": "mock"
+ },
+ {
+  "date": "2026-08-14",
+  "type": "schedule",
+  "title": "《潮汐之城》定档",
+  "source": "mock"
+ },
+ {
+  "date": "2026-09-17",
+  "type": "window",
+  "title": "上映期（示例）",
+  "source": "mock",
+  "end_date": "2026-10-09"
+ },
+ {
+  "date": "2026-09-17",
+  "type": "release",
+  "title": "《潮汐之城》上映",
+  "source": "mock"
+ },
+ {
+  "date": "2026-09-28",
+  "type": "milestone",
+  "title": "累计票房破 10 亿",
+  "source": "mock"
+ },
+ {
+  "date": "2026-10-13",
+  "type": "notice",
+  "title": "股票交易异常波动公告",
+  "source": "mock"
+ },
+ {
+  "date": "2026-10-28",
+  "type": "report",
+  "title": "三季报",
+  "source": "mock"
+ },
+ {
+  "date": "2026-11-16",
+  "type": "streaming",
+  "title": "上线流媒体平台",
+  "source": "mock"
+ }
+]

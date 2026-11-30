@@ -1,0 +1,51 @@
+/* 设计令牌（与 PRD「设计语言」一致）：浅 / 深两套，跟随系统 */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #000000);
+  --bg2: light-dark(#f5f5f7, #101012);
+  --tile: light-dark(#ffffff, #1c1c1e);
+  --tile2: light-dark(#f5f5f7, #2c2c2e);
+  --ink: light-dark(#1d1d1f, #f5f5f7);
+  --ink2: light-dark(#6e6e73, #a1a1a6);
+  --line: light-dark(#d2d2d7, #3a3a3c);
+  --blue: light-dark(#0071e3, #2997ff);
+  --link: light-dark(#0066cc, #2997ff);
+  /* A 股默认红涨绿跌 */
+  --up: light-dark(#e0352b, #ff453a);
+  --down: light-dark(#11804a, #30d158);
+  --upbg: light-dark(#fdecea, #3a1513);
+  --downbg: light-dark(#e6f4ec, #0f2a1a);
+  --glass: light-dark(rgba(250, 250, 252, 0.74), rgba(22, 22, 24, 0.74));
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+  --radius-card: 20px;
+  --radius-ctl: 10px;
+  --chart-h: clamp(280px, 34vw, 380px);
+}
+
+/* 绿涨红跌（设置里可切换） */
+:root.green-up {
+  --up: light-dark(#11804a, #30d158);
+  --down: light-dark(#e0352b, #ff453a);
+  --upbg: light-dark(#e6f4ec, #0f2a1a);
+  --downbg: light-dark(#fdecea, #3a1513);
+}
+
+/* 传媒频道「放映厅」主题：只换颜色，布局规则不变 */
+[data-channel='media'] {
+  color-scheme: dark;
+  --bg: #000000;
+  --bg2: #0b0b0c;
+  --tile: #161618;
+  --tile2: #26262a;
+  --ink: #f5f5f7;
+  --ink2: #a1a1a6;
+  --line: #2e2e32;
+  --blue: #2997ff;
+  --link: #2997ff;
+  --up: #ff453a;
+  --down: #30d158;
+}
+:root.green-up [data-channel='media'] {
+  --up: #30d158;
+  --down: #ff453a;
+}

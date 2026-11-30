@@ -1,0 +1,17 @@
+[
+  {"code": "600519", "name": "贵州茅台", "pinyin": "gzmt", "sw_l1": "食品饮料", "sw_l2": "白酒Ⅱ", "tags": [], "price": 1468.20, "cap_yi": 18440, "pe_ttm": 20.8, "turnover": 0.25},
+  {"code": "000001", "name": "平安银行", "pinyin": "payh", "sw_l1": "银行", "sw_l2": "股份制银行Ⅱ", "tags": [], "price": 11.82, "cap_yi": 2294, "pe_ttm": 4.9, "turnover": 0.42},
+  {"code": "300750", "name": "宁德时代", "pinyin": "ndsd", "sw_l1": "电力设备", "sw_l2": "电池", "tags": [], "price": 251.36, "cap_yi": 11060, "pe_ttm": 22.4, "turnover": 0.61},
+  {"code": "601318", "name": "中国平安", "pinyin": "zgpa", "sw_l1": "非银金融", "sw_l2": "保险Ⅱ", "tags": [], "price": 52.47, "cap_yi": 9554, "pe_ttm": 8.6, "turnover": 0.38},
+  {"code": "688981", "name": "中芯国际", "pinyin": "zxgj", "sw_l1": "电子", "sw_l2": "半导体", "tags": ["芯片"], "price": 96.80, "cap_yi": 7722, "pe_ttm": 168.5, "turnover": 1.85},
+  {"code": "002594", "name": "比亚迪", "pinyin": "byd", "sw_l1": "汽车", "sw_l2": "乘用车", "tags": ["新能源车"], "price": 318.50, "cap_yi": 9266, "pe_ttm": 21.3, "turnover": 0.74},
+  {"code": "300251", "name": "光线传媒", "pinyin": "gxcm", "sw_l1": "传媒", "sw_l2": "影视院线", "tags": ["动画电影", "IP 运营"], "price": 18.64, "cap_yi": 547, "pe_ttm": 32.1, "turnover": 2.84},
+  {"code": "300413", "name": "芒果超媒", "pinyin": "mgcm", "sw_l1": "传媒", "sw_l2": "数字媒体", "tags": ["长视频平台", "AI 长剧"], "price": 31.40, "cap_yi": 587, "pe_ttm": 51.6, "turnover": 1.36},
+  {"code": "300133", "name": "华策影视", "pinyin": "hcys", "sw_l1": "传媒", "sw_l2": "影视院线", "tags": ["剧集", "AI 短剧"], "price": 8.92, "cap_yi": 170, "pe_ttm": 46.3, "turnover": 3.12},
+  {"code": "002739", "name": "万达电影", "pinyin": "wddy", "sw_l1": "传媒", "sw_l2": "影视院线", "tags": ["院线"], "price": 11.35, "cap_yi": 247, "pe_ttm": 38.7, "turnover": 1.58},
+  {"code": "600977", "name": "中国电影", "pinyin": "zgdy", "sw_l1": "传媒", "sw_l2": "影视院线", "tags": ["发行", "院线"], "price": 13.08, "cap_yi": 244, "pe_ttm": 61.2, "turnover": 0.94},
+  {"code": "001330", "name": "博纳影业", "pinyin": "bnyy", "sw_l1": "传媒", "sw_l2": "影视院线", "tags": ["主旋律电影"], "price": 6.42, "cap_yi": 88, "pe_ttm": null, "turnover": 2.47},
+  {"code": "002027", "name": "分众传媒", "pinyin": "fzcm", "sw_l1": "传媒", "sw_l2": "广告营销", "tags": ["梯媒"], "price": 7.26, "cap_yi": 1048, "pe_ttm": 21.5, "turnover": 0.71},
+  {"code": "002555", "name": "三七互娱", "pinyin": "sqhy", "sw_l1": "传媒", "sw_l2": "游戏Ⅱ", "tags": ["游戏出海"], "price": 19.85, "cap_yi": 438, "pe_ttm": 15.9, "turnover": 1.12},
+  {"code": "600373", "name": "中文传媒", "pinyin": "zwcm", "sw_l1": "传媒", "sw_l2": "出版", "tags": ["教材教辅"], "price": 12.67, "cap_yi": 172, "pe_ttm": 11.8, "turnover": 0.53}
+]
