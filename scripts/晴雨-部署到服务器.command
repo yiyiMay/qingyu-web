@@ -7,7 +7,8 @@
 # =============================================================================
 
 # ---------- 服务器信息（老师提供；如有变化只改这里） ----------
-SERVER="${QY_SERVER:-10.122.198.143}"
+SERVER="${QY_SERVER:-bupt.ibyteai.com}"        # 老师给的主机名，服务器换 IP 后也不用改
+FALLBACK_IP="${QY_FALLBACK_IP:-10.122.244.107}" # 主机名解析不了时改用这个 IP
 ACCOUNT="${QY_ACCOUNT:-s2026111753}"
 PORT="${QY_PORT:-21753}"
 SSH_PORT="${QY_SSH_PORT:-20002}"   # SSH 登录端口（老师给的 20002；22 是网关，登不上）
@@ -69,6 +70,11 @@ LOCAL_IP="$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/
 info "这台电脑的 IP：${LOCAL_IP:-未获取到（可能没联网）}"
 info "正在连接 $SERVER 的 SSH 端口 ${SSH_PORT}（最多等 5 秒）…"
 port_open "$SERVER" "$SSH_PORT" 5; RC=$?
+if [ $RC -ne 0 ] && [ $RC -ne 1 ] && [ -n "$FALLBACK_IP" ] && [ "$FALLBACK_IP" != "$SERVER" ]; then
+  info "用主机名连不上，改用 IP ${FALLBACK_IP} 再试一次…"
+  port_open "$FALLBACK_IP" "$SSH_PORT" 5; RC=$?
+  if [ $RC -eq 0 ]; then SERVER="$FALLBACK_IP"; URL="http://$SERVER:$PORT"; fi
+fi
 if [ $RC -ne 0 ]; then
   port_open "$SERVER" "$PORT" 3; WEB=$?
   if [ $RC -eq 1 ]; then
@@ -81,7 +87,7 @@ if [ $RC -ne 0 ]; then
   请向老师确认：登录服务器用的 SSH 端口是多少？是否需要先连实验室网络或 VPN？"
   else
     fail "连不上服务器 ${SERVER}（$([ $RC = 124 ] && echo 5 秒内没有任何回应 || echo 网络不可达)）" \
-"  10.x.x.x 是学校内网地址，只有在校园网里才能连上。请检查：
+"  服务器在学校内网里，只有在校园网里才能连上。请检查：
     · 这台电脑连的是校园网吗？（这台电脑的 IP：${LOCAL_IP:-未知}）
       手机热点、宿舍运营商宽带、家里网络都连不上；在校外要先连学校 VPN
     · 有的服务器只允许实验室网络访问，可以问老师需要连哪个网络
@@ -92,12 +98,23 @@ ok "能连到 $SERVER:$SSH_PORT"
 
 # ---------------------------------------------------------------- 2. 登录
 bold "2/5 登录服务器"
-echo  "  请输入服务器密码（老师给的），输入时屏幕不会显示，输完按回车："
+echo  "  等出现 “password:” 提示后再输入密码（输入时屏幕不会显示），输完按回车。"
+echo  "  如果还没出现 password: 提示，请不要输入。"
+SSH_ERR="$(mktemp -t qy_ssh)"
 if ! ssh "${SSH_OPTS[@]}" -o ControlMaster=yes -o ControlPersist=600 \
        -o PreferredAuthentications="$AUTH" -o NumberOfPasswordPrompts=3 \
-       -fN "$ACCOUNT@$SERVER"; then
-  fail "登录失败" "  请检查密码是否正确（注意大小写），或向老师确认账号 $ACCOUNT 是否可用。"
+       -fN "$ACCOUNT@$SERVER" 2> >(tee "$SSH_ERR" >&2); then
+  sleep 0.2
+  if grep -qi -E "banner exchange|timed out" "$SSH_ERR"; then
+    fail "服务器没有响应" "  能连上 ${SERVER}:${SSH_PORT}，但服务器一直没有回应（还没到输密码那一步）。
+  这通常是服务器停机、重启或维护中，与密码无关。请稍后再试，或联系老师确认服务器状态。"
+  elif grep -qi "refused" "$SSH_ERR"; then
+    fail "SSH 端口拒绝连接" "  ${SERVER}:${SSH_PORT} 没有在运行 SSH，请向老师确认登录端口。"
+  else
+    fail "登录失败" "  请检查密码是否正确，或向老师确认账号 ${ACCOUNT} 是否可用。"
+  fi
 fi
+rm -f "$SSH_ERR"
 INFO="$(rssh 'echo "$(uname -s) $(uname -m) · $(command -v python3 >/dev/null && python3 --version 2>&1 || echo 无python3)"')"
 ok "已登录（服务器：${INFO}）"
 
