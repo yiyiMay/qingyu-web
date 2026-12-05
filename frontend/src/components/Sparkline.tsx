@@ -1,20 +1,17 @@
-/** 迷你走势（示意）：用确定性伪随机生成，与涨跌方向一致地收尾 */
-export default function Sparkline({ seed, up }: { seed: number; up: boolean }) {
-  let s = seed
-  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647
+import { rng } from '../lib/marketDemo'
+
+/** 迷你走势（示意）：用确定性伪随机生成，方向和涨跌一致。不是真实走势，所以只在模拟数据时使用 */
+export default function Sparkline({ seed, up, w = 90, h = 36 }: { seed: number; up: boolean; w?: number; h?: number }) {
+  const r = rng(seed)
+  const n = 30
   const pts: number[] = []
   let v = 50
-  for (let i = 0; i < 40; i++) {
-    v += (rnd() - 0.5 + (up ? 0.07 : -0.07)) * 6
-    pts.push(v)
-  }
+  for (let i = 0; i < n; i++) { v += (r() - (up ? 0.42 : 0.58)) * 8; pts.push(v) }
   const mn = Math.min(...pts), mx = Math.max(...pts)
-  const d = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${((i / 39) * 100).toFixed(2)} ${(2 + ((mx - p) / (mx - mn || 1)) * 30).toFixed(2)}`).join('')
-  const col = up ? 'var(--up)' : 'var(--down)'
+  const d = pts.map((p, i) => `${((i / (n - 1)) * w).toFixed(1)},${(h - 3 - ((p - mn) / (mx - mn || 1)) * (h - 6)).toFixed(1)}`).join(' ')
   return (
-    <svg className="spark" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true">
-      <path d={`${d}L100 34L0 34Z`} fill={col} opacity=".1" />
-      <path d={d} fill="none" stroke={col} strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
+      <polyline points={d} fill="none" style={{ stroke: up ? 'var(--up)' : 'var(--down)' }} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
     </svg>
   )
 }

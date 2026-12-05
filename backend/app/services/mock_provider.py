@@ -112,3 +112,12 @@ class MockProvider(DataProvider):
         return {"id": sector_id, "name": "传媒", "sub_industries": MEDIA_L2,
                 "avg_change_pct": _r(avg), "members": out, "calendar": CALENDAR,
                 "source": self.name}
+
+    def indices(self) -> dict:
+        """四个大盘指数（示意数据，和首页设计稿一致）。"""
+        return {"items": [
+            {"name": "上证指数", "value": 3412.56, "change_pct": 0.42},
+            {"name": "深证成指", "value": 10986.21, "change_pct": -0.18},
+            {"name": "创业板指", "value": 2231.07, "change_pct": 0.77},
+            {"name": "沪深 300", "value": 4028.33, "change_pct": 0.25},
+        ], "ts": "2026-12-04 15:00", "source": self.name}

@@ -8,7 +8,7 @@
 
 # ---------- 服务器信息（老师提供；如有变化只改这里） ----------
 SERVER="${QY_SERVER:-bupt.ibyteai.com}"        # 老师给的主机名，服务器换 IP 后也不用改
-FALLBACK_IP="${QY_FALLBACK_IP:-10.122.244.107}" # 主机名解析不了时改用这个 IP
+FALLBACK_IP="${QY_FALLBACK_IP:-10.122.239.20}"  # 主机名解析不了时改用这个 IP（12 月老师通知的新 IP）
 ACCOUNT="${QY_ACCOUNT:-s2026111753}"
 PORT="${QY_PORT:-21753}"
 SSH_PORT="${QY_SSH_PORT:-20002}"   # SSH 登录端口（老师给的 20002；22 是网关，登不上）
@@ -18,7 +18,7 @@ AUTH="${QY_SSH_AUTH:-password,keyboard-interactive}"   # 登录方式（测试�
 URL="http://$SERVER:$PORT"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 PROJECT=""
-for p in "$HERE/qingyu-web" "$HERE/.." "$HOME/Desktop/qingyu-web"; do
+for p in "$HERE/qingyu-web" "$HERE/阶段2/qingyu-web" "$HERE/.." "$HOME/Desktop/qingyu-web"; do
   if [ -f "$p/deploy/serve.py" ] && [ -f "$p/deploy/web/index.html" ]; then PROJECT="$(cd "$p" && pwd)"; break; fi
 done
 
@@ -43,7 +43,7 @@ clear
 bold "晴雨 · 部署到学校服务器"
 echo  "服务器：$ACCOUNT@$SERVER    端口：$PORT"
 echo
-[ -n "$PROJECT" ] || fail "找不到 qingyu-web 项目文件夹" "  请把 qingyu-web 文件夹和这个脚本放在同一个位置（例如都放在桌面）。"
+[ -n "$PROJECT" ] || fail "找不到 qingyu-web 项目文件夹" "  请把这个脚本放在「阶段2」文件夹旁边，或者和 qingyu-web 文件夹放在同一个位置。"
 echo "项目位置：$PROJECT"
 echo
 
@@ -108,6 +108,10 @@ if ! ssh "${SSH_OPTS[@]}" -o ControlMaster=yes -o ControlPersist=600 \
   if grep -qi -E "banner exchange|timed out" "$SSH_ERR"; then
     fail "服务器没有响应" "  能连上 ${SERVER}:${SSH_PORT}，但服务器一直没有回应（还没到输密码那一步）。
   这通常是服务器停机、重启或维护中，与密码无关。请稍后再试，或联系老师确认服务器状态。"
+  elif grep -qi "IDENTIFICATION HAS CHANGED\|Host key verification failed" "$SSH_ERR"; then
+    fail "这台电脑记着的服务器“指纹”和现在的对不上" "  服务器换过机器或重装过系统时会这样（老师 12 月通知过换 IP）。
+  先向老师或同学确认服务器确实换过，然后打开“终端”运行下面这一行，再重新双击本脚本：
+    ssh-keygen -R \"[${SERVER}]:${SSH_PORT}\""
   elif grep -qi "refused" "$SSH_ERR"; then
     fail "SSH 端口拒绝连接" "  ${SERVER}:${SSH_PORT} 没有在运行 SSH，请向老师确认登录端口。"
   else
@@ -121,8 +125,14 @@ ok "已登录（服务器：${INFO}）"
 # ---------------------------------------------------------------- 3. 上传
 bold "3/5 上传项目"
 info "清理服务器上的旧文件（保留已安装的依赖）…"
-rssh 'mkdir -p ~/qingyu && rm -rf ~/qingyu/backend/app ~/qingyu/backend/data ~/qingyu/deploy' \
+# 服务器上已有的资讯数据库（backend/data/intel.db）不删；本机有同名文件时，下面上传会用本机的覆盖它
+rssh 'mkdir -p ~/qingyu && rm -rf ~/qingyu/backend/app ~/qingyu/backend/data/mock ~/qingyu/backend/data/intel_samples ~/qingyu/backend/data/media_works.json ~/qingyu/deploy' \
   || fail "无法在服务器上创建目录"
+if [ -f "$PROJECT/backend/data/intel.db" ]; then
+  info "连同本机已抓取的资讯数据库一起上传（服务器抓不了外网时，线上页面靠它显示资讯）"
+else
+  info "本机还没有抓过资讯（没有 backend/data/intel.db），这次只上传代码"
+fi
 info "上传中…"
 ( cd "$PROJECT" && COPYFILE_DISABLE=1 tar -czf - \
     --exclude '__pycache__' --exclude '.DS_Store' --exclude '*.pyc' \
@@ -134,13 +144,43 @@ ok "上传完成"
 # ---------------------------------------------------------------- 4. 安装并启动
 bold "4/5 在服务器上安装并启动"
 OUT="$(rssh "sh ~/qingyu/deploy/remote.sh $PORT" 2>&1)"
-echo "$OUT" | grep -v '^OK \|^ERR ' | sed 's/^/  /'
+echo "$OUT" | grep -v '^OK \|^ERR \|^NET \|^DB ' | sed 's/^/  /'
 if ! echo "$OUT" | grep -q '^OK '; then
   fail "服务器上启动失败" "$(echo "$OUT" | grep '^ERR ' | sed 's/^ERR /  原因：/')
   把这个窗口的内容截图发给 Claude，或发给老师看。"
 fi
 MODE="$(echo "$OUT" | grep '^OK ' | awk '{print $2}')"
+NET="$(echo "$OUT" | grep '^NET ' | awk '{print $2}')"
+DBN="$(echo "$OUT" | grep '^DB ' | awk '{print $2}')"
 ok "已在服务器上启动（模式：${MODE}）"
+
+# 服务器访问不了外网、库里又没有资讯时：在这台电脑上抓一次传媒板块的资讯，传上去
+if [ "$NET" = "no" ] && [ "${DBN:-0}" = "0" ]; then
+  echo
+  bold "补一步：服务器访问不了外网，改在这台电脑上抓一次资讯传上去（约 3 分钟）"
+  LPY=""
+  for c in python3.13 python3.12 python3.11 python3.10 python3.9 python3; do
+    if command -v "$c" >/dev/null 2>&1 && "$c" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 6) else 1)' 2>/dev/null; then
+      LPY="$(command -v "$c")"; break
+    fi
+  done
+  TMPDB="$(mktemp -d /tmp/qingyu-intel.XXXXXX)"
+  if [ -z "$LPY" ]; then
+    info "这台电脑上没找到 Python 3，跳过。线上页面暂时没有资讯，行情和其他功能不受影响。"
+  elif ( cd "$PROJECT/backend" && INTEL_DB="$TMPDB/intel.db" PYTHONDONTWRITEBYTECODE=1 "$LPY" scripts/prefetch_media.py ${QY_PREFETCH_LIMIT:-} ) \
+       && [ -s "$TMPDB/intel.db" ] \
+       && rssh 'cat > ~/qingyu/backend/data/intel.db.new && mv ~/qingyu/backend/data/intel.db.new ~/qingyu/backend/data/intel.db' < "$TMPDB/intel.db"; then
+    OUT2="$(rssh "sh ~/qingyu/deploy/remote.sh $PORT" 2>&1)"
+    if echo "$OUT2" | grep -q '^OK '; then
+      ok "资讯已传到服务器（共 $(echo "$OUT2" | grep '^DB ' | awk '{print $2}') 条），服务已重新启动"
+    else
+      fail "上传资讯后重新启动失败" "$(echo "$OUT2" | grep '^ERR ' | sed 's/^ERR /  原因：/')"
+    fi
+  else
+    info "这次没抓到或没传上去。线上页面暂时没有资讯，行情和其他功能不受影响；换个时间重新双击本脚本即可重试。"
+  fi
+  rm -rf "$TMPDB"
+fi
 
 # ---------------------------------------------------------------- 5. 验证
 bold "5/5 从这台电脑访问验证"
@@ -166,5 +206,10 @@ bold "部署完成。"
 echo  "  在线访问链接：$URL"
 [ "$MODE" = "fastapi" ] && echo "  接口文档：    $URL/docs"
 echo  "  校园网内的电脑都能打开。服务器上的程序会一直运行，关掉这个窗口不影响。"
+if [ "$NET" = "yes" ]; then
+  echo "  服务器可以访问外网：在网页上点「更新资讯」「更新板块资讯」就会抓取。"
+else
+  echo "  服务器访问不了外网：线上行情是模拟数据，资讯是从这台电脑传上去的；抓取过程请在本机演示。"
+fi
 echo  "  以后改了代码，重新双击这个脚本即可更新。"
 printf "\n按回车键关闭窗口…"; read -r _

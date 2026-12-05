@@ -1,0 +1,198 @@
+/* v3 设计稿之外新增的样式：搜索联想、加载与空状态、K 线容器、资讯面板的抓取条和对照视图。 */
+:root { color-scheme: light; --blue: var(--accent); --link: var(--accent); --chart-h: clamp(300px, 36vw, 420px); }
+/* 悬停解释只在解读模式下生效，所以问号光标也只在这时出现 */
+[data-tip], [data-k] { cursor: inherit; }
+button[data-k], a [data-k], a[data-k] { cursor: pointer; }
+body.explain [data-tip], body.explain [data-k] { cursor: help; }
+button:disabled { cursor: default; opacity: .6; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dim { opacity: .5; transition: opacity .15s; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12.5px; word-break: break-all; }
+.linkbtn { color: var(--accent); padding: 0 2px; text-decoration: underline; text-underline-offset: 3px; }
+.btn.line[aria-pressed="true"] { color: var(--accent); border-color: #cfe2ff; }
+.tag.bad { background: #fdeceb; color: #c0392b; white-space: normal; }
+.minis .art, .hcard .pic .art, .modal .banner .art { position: absolute; inset: 0; }
+.minis .art svg, .hcard .pic .art svg, .modal .banner .art svg, .modal .banner > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.minis > div { position: relative; }
+
+/* ---------- 搜索 ---------- */
+.srch { position: relative; margin-left: auto; }
+.srch.big { margin: 26px auto 0; max-width: 560px; }
+.srch.big .bigsearch { margin-top: 0; }
+.sugg { position: absolute; top: calc(100% + 8px); left: 0; right: 0; min-width: 300px; background: #fff; border-radius: 16px; box-shadow: 0 16px 44px rgba(20, 40, 90, .18); padding: 6px; z-index: 60; text-align: left; }
+.sugg button { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 10px; font-size: 13.5px; padding: 9px 12px; border-radius: 10px; text-align: left; }
+.sugg button.on, .sugg button:hover { background: var(--card2); }
+.sugg mark { background: none; color: var(--accent); font-weight: 700; }
+.sugg .hint { font-size: 12.5px; color: var(--ink2); padding: 9px 12px; }
+
+/* ---------- 加载与状态 ---------- */
+.sk { display: block; background: linear-gradient(90deg, #e9ebf2 25%, #f4f5f9 50%, #e9ebf2 75%); background-size: 200% 100%; border-radius: 14px; animation: sh 1.3s infinite linear; }
+@keyframes sh { to { background-position: -200% 0; } }
+.sk-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-top: 22px; }
+.stv { display: grid; place-items: center; min-height: 46vh; text-align: center; }
+.stv .in { max-width: 460px; }
+.stv h2 { font-size: 22px; margin-bottom: 8px; }
+.stv p { margin: 8px 0; }
+.stv a { color: var(--accent); }
+.stv .btn { background: var(--accent); color: #fff; margin-top: 10px; }
+
+/* ---------- K 线（Lightweight Charts） ---------- */
+.kbox .ohlc { margin: 10px 0 0; flex-wrap: wrap; min-height: 18px; }
+.chartbox { height: var(--chart-h); margin-top: 6px; }
+.chart-msg { height: var(--chart-h); display: grid; place-content: center; color: var(--ink2); font-size: 13px; }
+.evl { display: flex; gap: 6px 16px; flex-wrap: wrap; margin-top: 8px; font-size: 12px; color: var(--ink2); }
+.evl b { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 10px; margin-right: 5px; }
+.ev-inline { color: var(--accent); }
+.band-key { display: inline-block; width: 14px; height: 9px; border-radius: 2px; background: color-mix(in srgb, var(--accent) 16%, transparent); margin-right: 5px; }
+
+/* ---------- 资讯面板 ---------- */
+.fetch-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 14px; }
+.fetch-res { display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: center; font-size: 13px; background: var(--card2); border-radius: 999px; padding: 8px 16px; }
+.fetch-res b { font-size: 15px; }
+.fetch-src { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.fetch-err { margin-top: 10px; font-size: 13px; color: #c0392b; }
+.how { margin-top: 12px; font-size: 13px; color: var(--ink2); padding: 9px 14px; border-radius: 12px; background: #f1f6ff; }
+.how b { color: var(--accent); }
+.news-tools .seg.off { opacity: .45; }
+.nitem { color: inherit; }
+.nitem .sumline { font-size: 12.5px; color: var(--ink2); margin-top: 3px; line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.nitem .m .wk, .diffrow .wk { color: #7a3ff2; background: #f1eaff; padding: 0 7px; border-radius: 6px; }
+.nitem.raw .heat, .diffrow .keep { font-size: 11.5px; }
+.nitem.raw .heat > span:not(.flag) { color: var(--down); }
+.nitem.raw .sumline { -webkit-line-clamp: 3; }
+.flag { white-space: nowrap; margin-left: 0; }
+.clean-note { margin-top: 10px; line-height: 1.7; }
+.clean-note b { color: var(--ink); }
+.intel-empty { text-align: center; padding: 34px 20px; margin-top: 14px; border-radius: 16px; background: var(--card2); }
+.intel-empty b { font-size: 15px; }
+.intel-empty p { margin: 8px auto 0; max-width: 520px; color: var(--ink2); font-size: 13px; line-height: 1.7; }
+.diffrow { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.diffrow:last-child { border: 0; }
+.diffrow .dcol { min-width: 0; padding: 10px 12px; border-radius: 12px; background: var(--card2); }
+.diffrow .dcol + .dcol { background: #f1f6ff; }
+.diffrow em { display: flex; gap: 8px; align-items: center; font-style: normal; font-size: 11px; color: var(--ink3); letter-spacing: .04em; margin-bottom: 4px; }
+.diffrow .keep { color: var(--down); }
+.diffrow .t { font-weight: 500; font-size: 13.5px; }
+.diffrow .dtxt { font-size: 12.5px; color: var(--ink2); margin-top: 4px; line-height: 1.65; max-height: 15.5em; overflow: auto; white-space: pre-line; }
+.diffrow .mono.dtxt { white-space: pre-wrap; font-size: 11.5px; }
+.diffrow .m { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 11.5px; color: var(--ink3); margin-top: 6px; }
+.diffrow .m .src { font-size: 11px; padding: 1px 7px; border-radius: 6px; background: #fff; }
+.diffrow.junk .dcol + .dcol .t, .diffrow.junk .dcol + .dcol .dtxt { opacity: .5; text-decoration: line-through; }
+
+/* ---------- 传媒频道 ---------- */
+.hot-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-top: 18px; }
+.hot-act { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.hot-act .btn { background: var(--accent); color: #fff; }
+.hcard .stk { color: inherit; }
+.relstock { color: inherit; }
+.tl a { white-space: nowrap; }
+
+@media (max-width: 980px) {
+  .diffrow { grid-template-columns: 1fr; }
+  .nitem { grid-template-columns: 64px 1fr; }
+  .nitem .heat { display: none; }
+  .hot-act { align-items: flex-start; }
+}
+
+/* ---------- 传媒频道 · 热点资讯：统一大小的卡片，一行 4 张，最多 3 行 ---------- */
+.hotgrid2 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
+.hc { background: var(--card); border-radius: 16px; padding: 16px 16px 14px; display: flex; flex-direction: column; min-height: 228px; border: 1px solid transparent; transition: border-color .2s, box-shadow .2s; }
+.hc:hover { border-color: #cfe2ff; box-shadow: 0 8px 24px rgba(20, 60, 140, .08); }
+.hc-top { display: flex; justify-content: space-between; gap: 8px; align-items: center; font-size: 11.5px; }
+.hc-top .k { background: #e8f1ff; color: var(--accent); padding: 2px 9px; border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hc-top .h { color: var(--ink3); white-space: nowrap; }
+.hc-main { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; }
+.hc-main h3 { flex: 1; min-width: 0; font-size: 14.5px; line-height: 1.45; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.hc-pic { flex: none; width: 64px; height: 64px; border-radius: 10px; object-fit: cover; background: var(--card2); }
+.hc-brief { font-size: 12.5px; color: var(--ink2); line-height: 1.6; margin-top: 8px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.hc-mini { display: flex; gap: 12px; align-items: baseline; font-size: 12px; color: var(--ink2); margin-top: auto; padding-top: 12px; }
+.hc-mini b { color: var(--ink); font-size: 14px; }
+.hc-mini span:last-child { margin-left: auto; font-size: 11.5px; }
+.hc-ft { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.hc-ft .stk { font-size: 12.5px; background: var(--card2); padding: 4px 10px; border-radius: 8px; color: inherit; white-space: nowrap; }
+.hc-ft .more-btn { color: var(--accent); font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+.story-pic { display: block; margin-bottom: 16px; }
+.story-pic img { width: 100%; max-height: 200px; object-fit: cover; border-radius: 12px; display: block; margin-bottom: 6px; background: var(--card2); }
+
+/* ---------- 传媒频道 · 档期日历下面的说明 ---------- */
+.cal-now { margin-top: 16px; font-size: 13.5px; padding: 10px 14px; border-radius: 12px; background: #f1f6ff; }
+.cal-now b { color: var(--accent); }
+.cal-h { font-size: 13.5px; margin-top: 18px; display: flex; align-items: baseline; gap: 8px; }
+.cal-h span { font-size: 11.5px; font-weight: 400; color: var(--ink3); }
+.cal-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.cal-chips .tag { color: var(--ink); padding: 4px 10px; }
+.cal-chips .tag:hover { background: #e8f1ff; }
+.wintable { margin-top: 6px; font-size: 13px; }
+.wintable .wr { display: grid; grid-template-columns: minmax(0, 2.6fr) 1fr 1fr 1fr; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); align-items: center; }
+.wintable.nobench .wr { grid-template-columns: minmax(0, 2.6fr) 1fr; }
+.wintable b { font-weight: 600; }
+.wintable em { display: block; font-style: normal; font-size: 11px; color: var(--ink3); margin-top: 1px; }
+.cal-cols { display: grid; grid-template-columns: 1fr 1.15fr; gap: 10px 36px; align-items: start; }
+.wintable .wr > span:not(:first-child) { text-align: right; }
+.wintable .whd { font-size: 11.5px; color: var(--ink3); padding-top: 2px; }
+.wintable small { color: var(--ink2); font-size: 12px; margin-left: 6px; font-family: var(--num); }
+.cal-news { margin-top: 6px; }
+.cal-news a { display: block; padding: 6px 0; font-size: 13px; color: inherit; line-height: 1.5; }
+.cal-news a:hover { color: var(--accent); }
+.cal-news time { font-size: 11.5px; color: var(--ink3); margin-right: 8px; }
+.cal-news .tag { margin-right: 6px; padding: 1px 8px; font-size: 11px; }
+
+/* ---------- 我的自选 ---------- */
+.ch .more-link, .more-row { color: var(--accent); }
+.more-row { display: block; margin-top: 8px; padding: 9px 10px; border-radius: 12px; background: var(--card2); font-size: 12.5px; text-align: center; }
+.more-row:hover { background: #e8f1ff; }
+.wtable { margin-top: 10px; }
+.wrow { display: grid; grid-template-columns: minmax(180px, 2fr) 1fr 1fr 1fr 1fr 56px; gap: 12px; align-items: center; padding: 12px 10px; margin: 0 -10px; border-radius: 14px; transition: background .15s; }
+.wrow:not(.whead):hover { background: var(--card2); }
+.wrow > span, .wrow > .wdel { text-align: right; font-size: 14px; }
+.wrow.whead { font-size: 11.5px; color: var(--ink3); padding-top: 4px; padding-bottom: 4px; }
+.wrow.whead > span { font-size: 11.5px; }
+.wrow.whead > span:first-child { text-align: left; }
+.wname { color: inherit; display: block; min-width: 0; }
+.wname b { font-weight: 500; font-size: 15px; }
+.wname small { display: block; color: var(--ink3); font-size: 11px; }
+.wname:hover b { color: var(--accent); }
+.wdel { font-size: 12px !important; color: var(--ink3); }
+.wdel:hover { color: #c0392b; }
+
+@media (max-width: 1100px) {
+  .hotgrid2 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #m-members .heatgrid { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
+}
+@media (max-width: 980px) {
+  .hotgrid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cal-cols { grid-template-columns: 1fr; }
+  .wrow { grid-template-columns: minmax(140px, 2fr) 1fr 1fr 48px; }
+  .wrow > :nth-child(4), .wrow > :nth-child(5) { display: none; }
+}
+
+/* 传媒频道：成分涨跌占整行，9 只排成一行；格子里上下排（名称、代码·行业、涨跌幅） */
+#m-members .heatgrid { grid-template-columns: repeat(9, minmax(0, 1fr)); }  /* 固定 9 列：选哪个分类，格子都一样宽 */
+#m-members .ht { flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 6px; min-height: 100px; }
+#m-members .ht small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+#m-members .ht > span:first-child { max-width: 100%; min-width: 0; }
+
+/* ---------- K 线图上的解释热区：盖在右侧价格轴、最新价标签和底部时间轴上，只在解读模式下起作用 ---------- */
+.chartwrap { position: relative; }
+.kx { position: absolute; pointer-events: none; z-index: 3; }
+body.explain .kx { pointer-events: auto; }
+body.explain .kx.last { outline: 1.5px dotted var(--accent); outline-offset: 1px; border-radius: 4px; }
+body.explain .kx.axis-y { border-left: 1.5px dotted color-mix(in srgb, var(--accent) 55%, transparent); }
+body.explain .kx.axis-x { border-top: 1.5px dotted color-mix(in srgb, var(--accent) 55%, transparent); }
+
+/* 档期表：每行可以点开，看每只股票在这个档期的涨跌 */
+.wintable button.wr { width: 100%; text-align: left; cursor: pointer; border-radius: 0; }
+.wintable button.wr > span:not(:first-child) { text-align: right; }
+.wintable .wgroup:hover > button.wr, .wintable .wgroup.on > button.wr { background: var(--card2); }
+.wintable button.wr > span:first-child b::before { content: "▸"; display: inline-block; width: 14px; color: var(--ink3); font-weight: 400; transition: transform .15s; }
+.wintable .wgroup.on button.wr > span:first-child b::before { transform: rotate(90deg); }
+.wintable em { padding-left: 14px; }
+.wdetail { padding: 10px 0 12px 14px; border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
+.wdetail > div { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.wdetail i { font-style: normal; font-size: 11.5px; color: var(--ink3); width: 138px; flex: none; }
+.wdetail .tag { color: var(--ink); padding: 3px 9px; }
+.wdetail .tag small { color: var(--ink3); font-size: 10.5px; margin: 0 2px; font-family: var(--font); }
+.wdetail .tag:hover { background: #e8f1ff; }
+.cal-h .cal-t { font-size: inherit; font-weight: inherit; color: inherit; }
+.cal-h span.cal-t + span, .cal-h span + span { margin-left: 0; }
+#m-cal .guide { margin-top: 10px; }

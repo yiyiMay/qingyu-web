@@ -26,6 +26,7 @@ class AkshareProvider(DataProvider):
 
     def __init__(self, fallback: MockProvider):
         self.mock = fallback
+        self.stocks = fallback.stocks
         try:
             import akshare  # noqa: F401
             self.ok = True
@@ -96,3 +97,6 @@ class AkshareProvider(DataProvider):
 
     def sector(self, sector_id: str, l2: Optional[str]) -> dict:
         return self.mock.sector(sector_id, l2)
+
+    def indices(self) -> dict:
+        return self.mock.indices()

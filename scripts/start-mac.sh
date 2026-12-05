@@ -173,6 +173,8 @@ echo
 bold "运行中。关闭这个窗口，或按 Ctrl+C，即可停止。"
 echo  "  前端页面：http://localhost:$WEB_PORT"
 echo  "  接口文档：http://localhost:$API_PORT/docs"
+echo  "  行情数据：打开页面时从腾讯行情取，连不上会自动换成模拟数据并在页面上标注"
+echo  "  资讯数据：打开任意个股页，点「更新资讯」才会联网抓取；数据存在 backend/data/intel.db"
 echo  "  日志目录：$RUN"
 [ "$MODE" = "dev" ] && echo "  修改 frontend/src 或 backend/app 下的代码后会自动刷新。"
 echo

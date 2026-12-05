@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { ApiError, wakingStore } from '../api/client'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { ApiError } from '../api/client'
 
 export interface RequestState<T> {
   data: T | null
@@ -46,5 +46,3 @@ export function useRequest<T>(key: string, fn: (signal: AbortSignal) => Promise<
     reload,
   }
 }
-
-export const useWaking = () => useSyncExternalStore(wakingStore.subscribe, wakingStore.get)

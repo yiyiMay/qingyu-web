@@ -22,3 +22,9 @@ export const isCode = (s: string) => /^\d{6}$/.test(s)
 
 /** "2026-11-27T15:00:00+08:00" → "11-27 15:00" */
 export const shortTs = (ts: string) => `${ts.slice(5, 10)} ${ts.slice(11, 16)}`
+
+/** "2026-12-03 19:37" → "12-03 19:37"；时分是 00:00 的（研报只有日期）只显示日期 */
+export const shortTime = (t: string) => (t.endsWith(' 00:00') ? t.slice(5, 10) : t.slice(5, 16))
+
+/** 倍数的口语说法：2.13 → "2.1 倍"，0.6 → "六成" */
+export const times = (r: number) => (r >= 1.15 ? `${r.toFixed(1)} 倍` : r <= 0.85 ? `${Math.round(r * 10)} 成` : '差不多')

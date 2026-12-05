@@ -33,6 +33,13 @@ class DataProvider(ABC):
     @abstractmethod
     def sector(self, sector_id: str, l2: Optional[str]) -> dict: ...
 
+    def indices(self) -> dict:
+        raise NotImplementedError
+
+    def bench_bars(self, limit: int) -> List[dict]:
+        """沪深 300 的日 K（[{time, close}]）；没有就返回空列表。"""
+        return []
+
 
 def aggregate(bars: List[dict], period: str) -> List[dict]:
     """把日 K 聚合成周 K（ISO 周）或月 K（自然月），time 取该周期最后一个交易日。"""
@@ -69,6 +76,9 @@ def get_provider() -> DataProvider:
         if DATA_SOURCE == "akshare":
             from .akshare_provider import AkshareProvider
             _provider = AkshareProvider(fallback=mock)
-        else:
+        elif DATA_SOURCE == "mock":
             _provider = mock
+        else:  # 默认：真实行情，取不到时回退 Mock
+            from .tencent_provider import TencentProvider
+            _provider = TencentProvider(fallback=mock)
     return _provider

@@ -1,0 +1,23 @@
+{
+  "_说明": "从东方财富存下的真实返回，联网抓不到时用它演示，也用于自动测试。文章页只存了来源信息和正文开头。",
+  "code": "300413",
+  "name": "芒果超媒",
+  "captured": "2026-12-05",
+  "files": {
+    "eastmoney_notice|300413": "eastmoney_notice.json",
+    "eastmoney_report|300413": "eastmoney_report.json",
+    "eastmoney_news|300413": "eastmoney_news.json",
+    "eastmoney_article|https://finance.eastmoney.com/a/202612043947443923.html": "article_202612043947443923.html",
+    "eastmoney_article|https://finance.eastmoney.com/a/202612043946968435.html": "article_202612043946968435.html",
+    "eastmoney_article|https://finance.eastmoney.com/a/202612033946688859.html": "article_202612033946688859.html",
+    "eastmoney_article|https://finance.eastmoney.com/a/202612033946580014.html": "article_202612033946580014.html",
+    "eastmoney_article|https://finance.eastmoney.com/a/202612033946505854.html": "article_202612033946505854.html",
+    "eastmoney_article|https://finance.eastmoney.com/a/202612033946507790.html": "article_202612033946507790.html",
+    "eastmoney_article|https://finance.eastmoney.com/a/202612033946499243.html": "article_202612033946499243.html",
+    "eastmoney_article|https://finance.eastmoney.com/a/202612033946450149.html": "article_202612033946450149.html",
+    "eastmoney_article|https://finance.eastmoney.com/a/202612033946408675.html": "article_202612033946408675.html",
+    "eastmoney_article|https://finance.eastmoney.com/a/202612033946409613.html": "article_202612033946409613.html",
+    "eastmoney_article|https://finance.eastmoney.com/a/202612033946372846.html": "article_202612033946372846.html",
+    "eastmoney_article|https://finance.eastmoney.com/a/202612033946343095.html": "article_202612033946343095.html"
+  }
+}

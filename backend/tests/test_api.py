@@ -77,6 +77,37 @@ def test_sector():
     assert only["members"] == []
 
 
+def test_indices():
+    r = client.get("/api/indices")
+    assert r.status_code == 200 and len(r.json()["items"]) == 4 and r.json()["source"] == "mock"
+
+
+def test_sector_windows():
+    from datetime import date
+
+    from app.services.provider import get_provider
+    from app.services.windows import window_stats
+    d = window_stats(get_provider(), "sw-media", today=date(2026, 11, 20))
+    names = [w["name"] for w in d["windows"]]
+    assert len(names) == 7 and d["active"] == "贺岁档" and d["next"] == {"name": "元旦档", "start": "2026-12-30", "days": 40}
+    by = {w["name"]: w for w in d["windows"]}
+    assert by["贺岁档"]["status"] == "ongoing" and by["国庆档"]["status"] == "done" and by["国庆档"]["start"] == "2026-10-01"
+    assert by["元旦档"]["start"] == "2025-12-30" and by["元旦档"]["end"] == "2026-01-03"   # 跨年的取已经过去的那一次
+    assert by["国庆档"]["sector_pct"] is not None and by["国庆档"]["n"] >= 3 and by["国庆档"]["bench_pct"] is None  # 模拟数据没有指数 K 线
+    # 算涨跌用的两天：一个在档期开始之前，一个在档期结束当天或之后
+    assert by["国庆档"]["from_date"] < "2026-10-01" and by["国庆档"]["to_date"] >= "2026-10-07"
+    assert by["贺岁档"]["from_date"] < "2026-11-15" <= by["贺岁档"]["to_date"]
+    assert all(c["code"] and c["why"] for c in d["cinema"]) and len(d["cinema"]) >= 3
+    # 每个档期带全部成分股的涨跌；平均只算"和档期直接相关"的那几只
+    det = by["国庆档"]["detail"]
+    assert len(det) == 9 and sum(1 for x in det if x["counted"]) == by["国庆档"]["n"] == len(d["cinema"])
+    assert any(x["code"] == "300413" and not x["counted"] for x in det)   # 芒果超媒是数字媒体，不计入平均，但写出来
+    counted = [x["pct"] for x in det if x["counted"]]
+    assert by["国庆档"]["sector_pct"] == pytest.approx(sum(counted) / len(counted), abs=0.011)
+    assert client.get("/api/sector/sw-media/windows").status_code == 200
+    assert client.get("/api/sector/nope/windows").status_code == 404
+
+
 def test_error_invalid_symbol_400():
     r = client.get("/api/quote/abc")
     assert r.status_code == 400

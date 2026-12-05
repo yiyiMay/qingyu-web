@@ -61,9 +61,42 @@ if "$PY" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 8) else 1)' 2>/de
   fi
 fi
 
+# ---- 4.5 服务器能不能访问外网：不能的话行情直接用模拟数据，免得每次请求都等超时
+SRC=tencent
+if "$RUNPY" - <<'EOF' >/dev/null 2>&1
+import ssl, urllib.request
+try:
+    import certifi
+    ctx = ssl.create_default_context(cafile=certifi.where())
+except Exception:
+    ctx = ssl.create_default_context()
+urllib.request.urlopen("https://qt.gtimg.cn/q=sh000001", timeout=6, context=ctx)
+EOF
+then
+  NET=yes
+  say "服务器可以访问外网：行情实时取，页面上的「更新资讯」也能用"
+else
+  NET=no; SRC=mock
+  say "服务器访问不了外网：行情用模拟数据（页面会标注）；资讯显示上传的数据库里的内容"
+fi
+
+# ---- 4.6 服务器上的资讯数据库里现在有多少条（部署脚本据此决定要不要从本机补一份）
+DBN="$("$PY" - <<'EOF' 2>/dev/null
+import os, sqlite3
+p = os.path.expanduser("~/qingyu/backend/data/intel.db")
+n = 0
+if os.path.exists(p):
+    try:
+        n = sqlite3.connect(p).execute("select count(*) from stock_intel").fetchone()[0]
+    except Exception:
+        n = 0
+print(n)
+EOF
+)"
+
 # ---- 5. 后台启动（退出 SSH 后继续运行）
 if command -v setsid >/dev/null 2>&1; then SETSID=setsid; else SETSID=""; fi
-nohup $SETSID "$RUNPY" "$APP/deploy/serve.py" --host 0.0.0.0 --port "$PORT" >"$RUN/server.log" 2>&1 </dev/null &
+DATA_SOURCE="$SRC" nohup $SETSID "$RUNPY" "$APP/deploy/serve.py" --host 0.0.0.0 --port "$PORT" >"$RUN/server.log" 2>&1 </dev/null &
 echo $! >"$RUN/server.pid"
 
 # ---- 6. 在服务器本机自检
@@ -77,4 +110,6 @@ if [ -z "$OK" ]; then
 fi
 MODE="$(grep -o 'mode=[a-z]*' "$RUN/server.log" | head -1 | cut -d= -f2)"
 say "运行模式：$MODE"
+echo "NET $NET"
+echo "DB ${DBN:-0}"
 echo "OK $MODE"

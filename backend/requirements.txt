@@ -1,3 +1,4 @@
 # 运行时依赖（兼容 Python 3.9+）
 fastapi==0.115.6
 uvicorn==0.32.1
+certifi>=2024.2.2  # 抓取场外信息时校验 HTTPS 证书（macOS 官方安装包不自带根证书）

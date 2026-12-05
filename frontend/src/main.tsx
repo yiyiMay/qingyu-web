@@ -2,12 +2,13 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
-import About from './pages/About'
 import Home from './pages/Home'
-import Sector from './pages/Sector'
+import Media from './pages/Media'
+import News from './pages/News'
 import Stock from './pages/Stock'
-import './styles/tokens.css'
-import './styles/app.css'
+import Watch from './pages/Watch'
+import './styles/v3.css'
+import './styles/extra.css'
 
 function RouteNotFound() {
   return (
@@ -28,8 +29,9 @@ createRoot(document.getElementById('root')!).render(
         <Route element={<Layout />}>
           <Route index element={<Home />} />
           <Route path="s/:code" element={<Stock />} />
-          <Route path="sector/media" element={<Sector />} />
-          <Route path="about" element={<About />} />
+          <Route path="sector/media" element={<Media />} />
+          <Route path="news" element={<News />} />
+          <Route path="watch" element={<Watch />} />
           <Route path="*" element={<RouteNotFound />} />
         </Route>
       </Routes>

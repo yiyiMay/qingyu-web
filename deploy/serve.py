@@ -56,10 +56,12 @@ def run_stdlib(host, port):
 
     from app.config import APP_VERSION
     from app.exceptions import ApiError
-    from app.services.mock_provider import MockProvider
+    from app.intel import api as intel_api
+    from app.services.provider import get_provider
+    from app.services.windows import window_stats
     from app.utils.symbols import classify, is_valid_code
 
-    provider = MockProvider()
+    provider = get_provider()
 
     def check_code(code):
         if not is_valid_code(code):
@@ -89,6 +91,8 @@ def run_stdlib(host, port):
         parts = [p for p in path.split("/") if p][1:]  # 去掉 "api"
         if parts == ["health"]:
             return {"status": "ok", "source": provider.name, "version": APP_VERSION}
+        if parts == ["indices"]:
+            return provider.indices()
         if parts == ["search"]:
             q = qs.get("q", [""])[0]
             if not 1 <= len(q) <= 20:
@@ -102,8 +106,21 @@ def run_stdlib(host, port):
             period = q_enum(qs, "period", "daily", ("daily", "weekly", "monthly"))
             adjust = q_enum(qs, "adjust", "qfq", ("qfq", "hfq", "none"))
             return provider.kline(parts[1], period, adjust, q_int(qs, "limit", 120, 30, 500))
+        if len(parts) == 3 and parts[0] == "sector" and parts[2] == "windows":
+            return window_stats(provider, parts[1])
         if len(parts) == 2 and parts[0] == "sector":
             return provider.sector(parts[1], qs.get("l2", [None])[0] or None)
+        if parts == ["intel"]:
+            g = lambda k, d: qs.get(k, [d])[0]  # noqa: E731
+            return intel_api.query(g("query", ""), g("source", "all"), g("sort", "time"), g("view", "clean"))
+        if len(parts) == 3 and parts[:2] == ["intel", "sector"]:
+            return intel_api.sector(parts[2])
+        raise ApiError(404, "NOT_FOUND", "接口不存在")
+
+    def api_post(path, body):
+        parts = [p for p in path.split("/") if p][1:]
+        if parts == ["intel", "fetch"]:
+            return intel_api.fetch(body)
         raise ApiError(404, "NOT_FOUND", "接口不存在")
 
     class Handler(BaseHTTPRequestHandler):
@@ -142,6 +159,20 @@ def run_stdlib(host, port):
             self._send(200, f.read_bytes(), ctype, cache)
 
         do_HEAD = do_GET
+
+        def do_POST(self):
+            path = unquote(urlparse(self.path).path)
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+                body = json.loads(self.rfile.read(n).decode("utf-8") or "{}") if n else {}
+                self._json(200, api_post(path, body))
+            except ApiError as e:
+                self._json(e.status, {"error": {"code": e.code, "message": e.message}})
+            except ValueError:
+                self._json(422, {"error": {"code": "VALIDATION_ERROR", "message": "请求体不是合法的 JSON"}})
+            except Exception as e:  # noqa: BLE001
+                sys.stderr.write("[qingyu] error: %r\n" % e)
+                self._json(500, {"error": {"code": "INTERNAL_ERROR", "message": "服务器内部错误"}})
 
         def log_message(self, fmt, *args):
             sys.stderr.write("[qingyu] %s - %s\n" % (self.address_string(), fmt % args))

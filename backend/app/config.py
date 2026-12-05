@@ -2,12 +2,12 @@
 import os
 from pathlib import Path
 
-APP_VERSION = "0.1.0"
+APP_VERSION = "0.2.0"
 BASE_DIR = Path(__file__).resolve().parent.parent
 MOCK_DIR = BASE_DIR / "data" / "mock"
 
-# mock（默认）| akshare（需额外安装 requirements-akshare.txt）
-DATA_SOURCE = os.getenv("DATA_SOURCE", "mock").strip().lower()
+# 行情来源：tencent（默认，真实行情，取不到时回退 Mock）| mock（只用模拟数据，不联网）| akshare（需另装依赖）
+DATA_SOURCE = os.getenv("DATA_SOURCE", "tencent").strip().lower()
 
 # 逗号分隔的前端来源白名单；不使用 "*"
 ALLOWED_ORIGINS = [

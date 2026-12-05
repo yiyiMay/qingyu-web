@@ -3,7 +3,7 @@ import { useEffect, useSyncExternalStore } from 'react'
 /* ---------------- 自选（localStorage，最多 20 只；读写失败时静默降级） ---------------- */
 const WL_KEY = 'qingyu.watchlist'
 const WL_MAX = 20
-const WL_DEFAULT = ['300251', '300413', '600519']
+const WL_DEFAULT = ['300413', '300251', '300750', '600519']
 
 function readList(): string[] {
   try {
@@ -28,6 +28,11 @@ export const watchlist = {
   },
 }
 export const useWatchlist = () => useSyncExternalStore(watchlist.subscribe, watchlist.get)
+export const WL_LIMIT = WL_MAX
+// 在别的标签页加入或移除自选后，这个标签页跟着更新
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => { if (e.key === WL_KEY) { list = readList(); emit() } })
+}
 
 /* ---------------- 涨跌配色：默认红涨绿跌，可切换为绿涨红跌 ---------------- */
 const COLOR_KEY = 'qingyu.greenUp'
@@ -73,4 +78,30 @@ export function resolveColor(cssVar: string, scope: Element = document.body): st
   const c = getComputedStyle(probe).color
   probe.remove()
   return c
+}
+
+/* ---------------- 解读模式：给新手用，打开后页面多出"怎么看"和虚线提示 ---------------- */
+const EX_KEY = 'qingyu.explain'
+let explain = (() => { try { return localStorage.getItem(EX_KEY) === '1' } catch { return false } })()
+const exSubs = new Set<() => void>()
+export const explainMode = {
+  subscribe: (f: () => void) => (exSubs.add(f), () => exSubs.delete(f)),
+  get: () => explain,
+  set(v: boolean) {
+    explain = v
+    try { localStorage.setItem(EX_KEY, v ? '1' : '0') } catch { /* ignore */ }
+    exSubs.forEach((f) => f())
+  },
+}
+export function useExplain() {
+  const v = useSyncExternalStore(explainMode.subscribe, explainMode.get)
+  useEffect(() => { document.body.classList.toggle('explain', v) }, [v])
+  return v
+}
+
+/* ---------------- 最近看过的股票：导航里的「个股」回到它 ---------------- */
+const LAST_KEY = 'qingyu.lastStock'
+export const lastStock = {
+  get: () => { try { return localStorage.getItem(LAST_KEY) || '300413' } catch { return '300413' } },
+  set: (code: string) => { try { localStorage.setItem(LAST_KEY, code) } catch { /* ignore */ } },
 }
